@@ -32,6 +32,7 @@ nano .env
 docker compose config --quiet
 docker compose up -d --build
 ./ops/verify-stack.sh
+./ops/verify-monitoring.sh
 ~~~
 
 Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat. Prometheus alerts are routed to the local Mailpit inbox by default; this is a test receiver, not an external email service.
@@ -65,7 +66,7 @@ Default endpoints are loopback-only:
 - The private Multipass address 10.97.0.216 is local and cannot be reached from GitHub-hosted runners or arbitrary public clients.
 - Public HTTPS requires a separate Linux host with a public IP, a DNS name you control and reachable TCP 80/443. The optional Caddy overlay is not enabled by default.
 - Public Admin path is protected by Caddy Basic Authentication. The sample Admin page is static training content, not a real authenticated admin application.
-- Grafana, Prometheus, exporters and Uptime Kuma are loopback-only by default.
+- Grafana, Prometheus, Alertmanager, Mailpit, exporters and Uptime Kuma are loopback-only by default.
 - No company production host, external DNS zone, off-host backup destination or live company workload is preconfigured.
 - cAdvisor runs privileged with read-only host mounts; review and reduce its access before company production use.
 
