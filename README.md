@@ -2,6 +2,17 @@
 
 A free/open-source starter lab for application observability, uptime checks, infrastructure metrics, PostgreSQL backups and restore verification, and operational runbooks.
 
+## Leadership demo
+
+The static showcase is published at **https://devops-operations-demo.netlify.app/**.
+
+It provides a guided walkthrough of the Docker Compose service lab, the Docker Desktop Kubernetes monitoring work, Grafana Cloud metrics and Loki logs, alerting validation, and the current operational investigation. The page is a presentation layer; live telemetry remains inside the authenticated Grafana Cloud stack.
+
+- [Presenter walkthrough](docs/LEADERSHIP-DEMO.md)
+- [Kubernetes metrics and centralized logging notes](docs/KUBERNETES-OBSERVABILITY.md)
+- [Local monitoring setup](docs/MONITORING-SETUP.md)
+- [Incident runbook](docs/INCIDENT-RUNBOOK.md)
+
 ## Scope
 
 This repository is a standalone learning and proof-of-concept lab. It is not deployed to the company server and must be reviewed against actual host capacity, network policy, and backup retention requirements before production use.
