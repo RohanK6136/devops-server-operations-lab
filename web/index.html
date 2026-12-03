@@ -1,303 +1,199 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09111f">
-  <meta name="description" content="A hands-on DevOps and SRE operations lab demonstrating Kubernetes monitoring, centralized logging, alerting, service health and operational runbooks.">
-  <title>DevOps Operations Lab | Monitoring, Logs & Reliability</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg:#09111f; --surface:#111d2e; --surface2:#14243a; --line:#263a53;
-      --text:#edf4ff; --muted:#a6b6cb; --soft:#71859f; --mint:#62dfbd;
-      --blue:#83b8ff; --amber:#f2bd68; --red:#ff8d8d; --radius:18px;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    * { box-sizing:border-box }
-    html { scroll-behavior:smooth }
-    body { margin:0; background:radial-gradient(ellipse at 78% -20%, #183252 0, transparent 42%),var(--bg); color:var(--text); line-height:1.55 }
-    a { color:inherit }
-    .wrap { width:min(1160px,calc(100% - 40px)); margin:auto }
-    .topbar { position:sticky; top:0; z-index:10; border-bottom:1px solid #26364b; background:rgba(9,17,31,.9); backdrop-filter:blur(16px) }
-    .nav { min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:24px }
-    .brand { display:flex; align-items:center; gap:11px; text-decoration:none; font-weight:750; letter-spacing:-.02em }
-    .brand-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:#08151b; background:var(--mint); font-weight:900 }
-    .nav-links { display:flex; align-items:center; gap:22px; flex-wrap:wrap }
-    .nav-links a { color:var(--muted); text-decoration:none; font-size:13px }
-    .nav-links a:hover { color:var(--mint) }
-    .pill { display:inline-flex; gap:8px; align-items:center; border:1px solid #315b57; background:#102a2b; color:var(--mint); border-radius:999px; padding:6px 11px; font-size:11px; font-weight:750; text-transform:uppercase; letter-spacing:.08em }
-    .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor }
-    .hero { padding:72px 0 42px }
-    .hero-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:42px; align-items:center }
-    .eyebrow { color:var(--mint); text-transform:uppercase; letter-spacing:.15em; font-size:11px; font-weight:800 }
-    h1 { margin:13px 0 18px; max-width:720px; font-size:clamp(38px,6vw,65px); line-height:1.03; letter-spacing:-.055em }
-    .lead { max-width:660px; color:#b6c5d8; font-size:17px; line-height:1.7 }
-    .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:27px }
-    .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; border:1px solid var(--line); border-radius:10px; padding:12px 16px; text-decoration:none; font-size:13px; font-weight:750; transition:transform .15s,border-color .15s }
-    .btn:hover { transform:translateY(-1px); border-color:var(--mint) }
-    .btn.primary { background:var(--mint); border-color:var(--mint); color:#06201c }
-    .btn.secondary { background:#13243a; color:var(--text) }
-    .hero-note { margin-top:19px; color:var(--soft); font-size:12px }
-    .console { border:1px solid #324966; border-radius:20px; padding:20px; background:linear-gradient(155deg,rgba(29,51,77,.94),rgba(15,28,45,.96)); box-shadow:0 26px 70px #0005 }
-    .console-head { display:flex; justify-content:space-between; align-items:center; gap:15px; padding-bottom:15px; border-bottom:1px solid #31445c }
-    .console-title { font-size:13px; font-weight:800 }
-    .console-sub { color:var(--muted); font-size:11px }
-    .signal { display:grid; grid-template-columns:10px 1fr auto; align-items:center; gap:11px; padding:14px 0; border-bottom:1px solid #263b54 }
-    .signal:last-child { border-bottom:0; padding-bottom:2px }
-    .signal-dot { width:9px; height:9px; border-radius:50%; background:var(--mint); box-shadow:0 0 14px #62dfbd66 }
-    .signal-dot.warn { background:var(--amber); box-shadow:0 0 14px #f2bd6866 }
-    .signal strong { display:block; font-size:12px }
-    .signal small { display:block; color:var(--muted); font-size:11px; margin-top:2px }
-    .signal-status { color:var(--mint); font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.08em }
-    .signal-status.warn { color:var(--amber) }
-    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:13px; margin:15px auto 70px }
-    .stat,.card,.panel { background:linear-gradient(160deg,#132238,#101b2b); border:1px solid var(--line); border-radius:var(--radius) }
-    .stat { padding:19px 20px }
-    .stat-label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.1em; font-weight:750 }
-    .stat-value { margin-top:7px; font-size:24px; font-weight:800; letter-spacing:-.04em }
-    .stat-hint { margin-top:3px; color:var(--soft); font-size:11px }
-    section { scroll-margin-top:92px }
-    .section { padding:0 0 72px }
-    .section-head { display:flex; align-items:end; justify-content:space-between; gap:24px; margin-bottom:22px }
-    .section-head h2 { margin:5px 0 0; font-size:clamp(24px,3.5vw,34px); letter-spacing:-.04em }
-    .section-head p { max-width:530px; margin:0; color:var(--muted); font-size:13px }
-    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px }
-    .card { padding:21px }
-    .card-icon { width:37px; height:37px; display:grid; place-items:center; border-radius:11px; background:#1b354d; color:var(--mint); font-size:17px; margin-bottom:15px }
-    .card h3 { margin:0 0 8px; font-size:16px; letter-spacing:-.02em }
-    .card p { margin:0; color:var(--muted); font-size:13px; line-height:1.65 }
-    .card .foot { margin-top:15px; color:var(--soft); font-size:11px }
-    .flow { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-items:stretch }
-    .flow-step { position:relative; min-height:150px; padding:18px; border:1px solid var(--line); border-radius:15px; background:#101d2e }
-    .flow-step:not(:last-child):after { content:"→"; position:absolute; right:-17px; top:44%; color:var(--mint); z-index:1; font-size:20px; font-weight:800 }
-    .flow-num { color:var(--mint); font-size:10px; font-weight:800; letter-spacing:.12em }
-    .flow-step h3 { margin:9px 0 7px; font-size:14px }
-    .flow-step p { margin:0; color:var(--muted); font-size:12px }
-    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:15px }
-    .panel { padding:23px }
-    .panel h3 { margin:0 0 7px; font-size:17px }
-    .panel > p { color:var(--muted); font-size:13px; margin:0 0 18px }
-    .metric-list { display:grid; gap:11px }
-    .metric-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding-bottom:10px; border-bottom:1px solid #263a50; font-size:12px }
-    .metric-row:last-child { border:0; padding:0 }
-    .tag { color:#c9d7e8; border:1px solid #3a4d65; background:#172a40; border-radius:6px; padding:4px 7px; font-size:10px; white-space:nowrap }
-    .query { margin-top:14px; padding:14px; border-radius:11px; border:1px solid #273e58; background:#091321 }
-    .query-label { display:flex; justify-content:space-between; gap:10px; color:var(--soft); font-size:10px; font-weight:750; text-transform:uppercase; letter-spacing:.1em }
-    code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace }
-    .query code { display:block; margin-top:9px; color:#a9d4ff; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere }
-    .copy { border:1px solid #38536f; background:#152b43; color:var(--text); border-radius:6px; padding:5px 8px; font-size:10px; cursor:pointer }
-    .copy:hover { border-color:var(--mint) }
-    .notice { display:flex; align-items:flex-start; gap:13px; border:1px solid #735b36; border-radius:15px; background:#2a2419; padding:18px 20px; margin-top:17px }
-    .notice .icon { color:var(--amber); font-size:18px }
-    .notice h3 { margin:0 0 4px; font-size:14px; color:#ffe1ad }
-    .notice p { margin:0; color:#d5c5a8; font-size:12px; line-height:1.65 }
-    .steps { counter-reset:step; display:grid; gap:12px }
-    .step { display:grid; grid-template-columns:36px 1fr; gap:13px; align-items:start; padding:15px 0; border-bottom:1px solid #24364d }
-    .step:last-child { border:0 }
-    .step:before { counter-increment:step; content:counter(step,decimal-leading-zero); color:var(--mint); font-size:12px; font-weight:800; padding-top:2px }
-    .step h3 { margin:0 0 4px; font-size:13px }
-    .step p { margin:0; color:var(--muted); font-size:12px }
-    .link-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:17px }
-    .link-row .btn { padding:9px 12px; font-size:11px }
-    .disclaimer { color:var(--soft); font-size:11px; line-height:1.7; margin-top:17px }
-    footer { border-top:1px solid #25384f; padding:25px 0 38px; color:var(--soft); font-size:11px }
-    footer .foot-row { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap }
-    @media (max-width:900px) {
-      .hero-grid { grid-template-columns:1fr; gap:28px }
-      .stats { grid-template-columns:repeat(2,1fr) }
-      .flow { grid-template-columns:repeat(2,1fr) }
-      .flow-step:nth-child(2):after { display:none }
-    }
-    @media (max-width:650px) {
-      .wrap { width:min(100% - 28px,1160px) }
-      .nav { padding:13px 0; align-items:flex-start; flex-direction:column; gap:10px }
-      .nav-links { gap:14px }
-      .hero { padding:48px 0 28px }
-      .stats,.grid-3,.two-col { grid-template-columns:1fr }
-      .flow { grid-template-columns:1fr }
-      .flow-step { min-height:auto }
-      .flow-step:after { display:none }
-      .section-head { display:block }
-      .section-head p { margin-top:10px }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<meta name="description" content="DevOps and SRE operations portfolio: multi-site Docker deployment, Prometheus and Grafana monitoring, Kubernetes observability, centralized Loki logging, alerting and recovery planning.">
+<title>DevOps Operations Lab | Project Portfolio</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d2e;--panel2:#14243a;--line:#293c55;--text:#edf4ff;--muted:#a8b8cc;--soft:#7c91aa;--mint:#62dfbd;--blue:#8abaff;--amber:#f4c06e;--red:#ff9999;--radius:17px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -12%,#1b3655 0,transparent 45%),var(--bg);color:var(--text);line-height:1.58}a{color:inherit}.wrap{width:min(1180px,calc(100% - 40px));margin:auto}.top{position:sticky;top:0;z-index:20;background:#08111feF;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{min-height:68px;display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{display:flex;gap:10px;align-items:center;font-weight:850;letter-spacing:.02em;text-decoration:none}.logo{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:var(--mint);color:#06221c;font-weight:950}.links{display:flex;gap:18px;flex-wrap:wrap}.links a{font-size:12px;color:var(--muted);text-decoration:none}.links a:hover{color:var(--mint)}.hero{padding:64px 0 28px}.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center}.eyebrow{font-size:10px;font-weight:850;letter-spacing:.16em;color:var(--mint);text-transform:uppercase}.hero h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.055em;margin:14px 0}.hero h1 span{color:var(--mint)}.lead{font-size:16px;line-height:1.75;color:#b8c7d9;max-width:680px}.actions,.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:10px;border:1px solid #3b526e;text-decoration:none;font-size:12px;font-weight:800;background:#14263d}.btn.primary{background:var(--mint);border-color:var(--mint);color:#06221c}.btn:hover{border-color:var(--mint);transform:translateY(-1px)}.smallnote{color:var(--soft);font-size:11px;margin-top:16px}.statusbox,.stat,.card,.panel,.task,.timeline-item{background:linear-gradient(150deg,#14243a,#0f1a2b);border:1px solid var(--line);border-radius:var(--radius)}.statusbox{padding:20px}.status-head{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:13px}.status-head strong{font-size:13px}.pill{font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:850;border:1px solid #35695d;background:#102d2a;color:var(--mint);padding:5px 9px;border-radius:99px}.statusrow{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #24364d}.statusrow:last-child{border:0;padding-bottom:0}.dot{width:8px;height:8px;border-radius:50%;background:var(--mint)}.dot.warn{background:var(--amber)}.statusrow b{display:block;font-size:12px}.statusrow small{display:block;color:var(--muted);font-size:10px}.statusrow em{font-style:normal;font-weight:850;font-size:9px;letter-spacing:.08em;color:var(--mint);text-transform:uppercase}.statusrow em.warn{color:var(--amber)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 64px}.stat{padding:17px 18px}.stat label{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.stat strong{display:block;font-size:25px;letter-spacing:-.04em;margin-top:6px}.stat small{color:var(--soft);font-size:10px}.section{padding:0 0 66px;scroll-margin-top:88px}.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:20px}.sectionhead h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;margin:5px 0 0}.sectionhead p{max-width:530px;color:var(--muted);font-size:12px;margin:0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{padding:20px}.icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#1b3750;color:var(--mint);font-weight:900;margin-bottom:13px}.card h3,.panel h3{font-size:15px;margin:0 0 8px}.card p,.panel p{font-size:12px;color:var(--muted);margin:0}.foot{color:var(--soft);font-size:10px;margin-top:13px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.flow div{padding:17px;border:1px solid var(--line);border-radius:14px;background:#0f1d2e;min-height:142px}.flow small{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.12em}.flow h3{font-size:14px;margin:9px 0 6px}.flow p{font-size:11px;color:var(--muted);margin:0}.panel{padding:21px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.list{display:grid;gap:9px;margin-top:14px}.listrow{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #263951;padding:0 0 9px;font-size:11px}.listrow:last-child{border:0;padding-bottom:0}.tag{display:inline-block;background:#192e46;border:1px solid #3a536d;border-radius:6px;padding:3px 7px;color:#d5e1f0;font-size:9px;white-space:nowrap}.tasktools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.tasktools input,.tasktools select{border:1px solid #3a506b;background:#101e30;color:var(--text);border-radius:9px;padding:10px 12px;font:inherit;font-size:12px}.tasktools input{flex:1;min-width:210px}.tasks{display:grid;gap:11px}.task{padding:0;overflow:hidden}.task summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 18px}.task summary::-webkit-details-marker{display:none}.taskid{font-size:11px;font-weight:900;color:var(--mint)}.tasktitle{font-size:13px;font-weight:800}.taskmeta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}.state{font-size:9px;text-transform:uppercase;letter-spacing:.06em;font-weight:900;border-radius:99px;padding:4px 8px;border:1px solid #35695d;color:var(--mint);background:#102c29}.state.progress{border-color:#6e5a32;color:var(--amber);background:#2d2618}.state.pending{border-color:#53647a;color:#c3d1e2;background:#1b2a3c}.percent{font-size:12px;font-weight:900;color:#dceaff;white-space:nowrap}.taskbody{padding:0 18px 17px 124px;color:var(--muted);font-size:11px}.taskbody p{margin:7px 0}.taskbody strong{color:var(--text)}.taskbody ul{margin:6px 0 0;padding-left:18px}.timeline{display:grid;gap:11px}.timeline-item{padding:17px 18px;display:grid;grid-template-columns:120px 1fr;gap:18px}.date{color:var(--mint);font-size:11px;font-weight:900}.timeline-item h3{font-size:13px;margin:0 0 6px}.timeline-item p{font-size:11px;color:var(--muted);margin:5px 0}.timeline-item ul{margin:6px 0 0;padding-left:17px;color:var(--muted);font-size:11px}.hours{color:var(--soft);font-size:9px;margin-top:5px}.query{margin-top:12px;background:#091421;border:1px solid #2b4059;border-radius:10px;padding:12px}.qhead{display:flex;justify-content:space-between;gap:10px;color:var(--soft);font-size:9px;text-transform:uppercase;letter-spacing:.09em;font-weight:850}.query code{display:block;color:#a9d2ff;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.copy{background:#1b3048;border:1px solid #3e5673;color:var(--text);border-radius:6px;padding:5px 8px;font-size:9px;cursor:pointer}.notice{padding:17px 18px;border:1px solid #745c37;background:#2b2419;border-radius:14px;display:flex;gap:12px;margin-top:14px}.notice b{color:#ffe0aa;font-size:12px}.notice p{color:#d5c7ad;font-size:11px;margin:5px 0 0}.roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.roadmap .card{min-height:150px}.footlinks{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.footlinks .btn{font-size:10px;padding:9px 11px}.disclaimer{color:var(--soft);font-size:10px;line-height:1.7;margin-top:15px}footer{border-top:1px solid var(--line);padding:22px 0 32px;color:var(--soft);font-size:10px}.footrow{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.grid3,.roadmap{grid-template-columns:repeat(2,1fr)}.flow{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.wrap{width:calc(100% - 26px)}.nav{align-items:flex-start;flex-direction:column;padding:12px 0}.links{gap:11px}.hero{padding:42px 0 22px}.stats,.grid3,.roadmap,.two,.flow{grid-template-columns:1fr}.sectionhead{display:block}.sectionhead p{margin-top:9px}.task summary{grid-template-columns:1fr auto;gap:5px}.taskid{grid-column:1/-1}.taskbody{padding:0 16px 16px}.timeline-item{grid-template-columns:1fr;gap:4px}}
+</style>
 </head>
 <body>
-  <div class="topbar">
-    <nav class="wrap nav" aria-label="Main navigation">
-      <a class="brand" href="#top"><span class="brand-mark">O</span><span>OPS / LAB</span></a>
-      <div class="nav-links">
-        <a href="#architecture">Architecture</a>
-        <a href="#observability">Observability</a>
-        <a href="#alerts">Alerting</a>
-        <a href="#demo">Demo flow</a>
-        <a href="#status">Status</a>
-      </div>
-    </nav>
+<div class="top">
+ <nav class="wrap nav" aria-label="Main navigation">
+  <a class="brand" href="#top"><span class="logo">D</span> DEVOPS OPERATIONS LAB</a>
+  <div class="links">
+   <a href="#overview">Overview</a><a href="#stack">Architecture</a><a href="#tasks">Task register</a><a href="#timeline">Work log</a><a href="#observability">Monitoring</a><a href="#roadmap">Next steps</a>
   </div>
-
-  <main id="top" class="wrap">
-    <section class="hero">
-      <div class="hero-grid">
-        <div>
-          <div class="eyebrow">DevOps · SRE · Server operations</div>
-          <h1>Operate with evidence.<br><span style="color:var(--mint)">Recover with confidence.</span></h1>
-          <p class="lead">A hands-on operations lab demonstrating application health checks, Kubernetes metrics, centralized logs, alert-driven incident detection, and practical recovery runbooks.</p>
-          <div class="actions">
-            <a class="btn primary" href="https://petitetamale3395.grafana.net/d/devops-lab-k8s-baseline" target="_blank" rel="noopener noreferrer">Open Kubernetes metrics ↗</a>
-            <a class="btn secondary" href="https://petitetamale3395.grafana.net/explore" target="_blank" rel="noopener noreferrer">Explore centralized logs ↗</a>
-          </div>
-          <p class="hero-note">Demonstration environment · Docker Desktop + WSL2 · Not connected to a production company server</p>
-        </div>
-        <aside class="console" aria-label="Observability validation summary">
-          <div class="console-head">
-            <div><div class="console-title">OBSERVABILITY CHECK</div><div class="console-sub">Validation snapshot · 03 Dec 2026</div></div>
-            <span class="pill"><span class="dot"></span>Telemetry verified</span>
-          </div>
-          <div class="signal"><span class="signal-dot"></span><div><strong>Prometheus metrics pipeline</strong><small>Kubernetes scrape targets validated</small></div><span class="signal-status">Verified</span></div>
-          <div class="signal"><span class="signal-dot"></span><div><strong>Grafana Cloud Loki</strong><small>Test push accepted · pod logs searchable</small></div><span class="signal-status">Verified</span></div>
-          <div class="signal"><span class="signal-dot"></span><div><strong>Alert notification path</strong><small>Test notification received by email</small></div><span class="signal-status">Tested</span></div>
-          <div class="signal"><span class="signal-dot warn"></span><div><strong>API-server watch warnings</strong><small>etcd compacted-revision messages under review</small></div><span class="signal-status warn">Investigating</span></div>
-        </aside>
-      </div>
-    </section>
-
-    <div class="stats" aria-label="Project validation highlights">
-      <article class="stat"><div class="stat-label">Kubernetes scrape jobs</div><div class="stat-value">4</div><div class="stat-hint">Confirmed healthy in validation</div></article>
-      <article class="stat"><div class="stat-label">Central log source</div><div class="stat-value">Loki</div><div class="stat-hint">Alloy → Grafana Cloud</div></article>
-      <article class="stat"><div class="stat-label">Alert scenario</div><div class="stat-value">Fired + recovered</div><div class="stat-hint">Not-ready pod test in lab</div></article>
-      <article class="stat"><div class="stat-label">Demo environment</div><div class="stat-value">1 node</div><div class="stat-hint">Docker Desktop Kubernetes</div></article>
+ </nav>
+</div>
+<main id="top" class="wrap">
+ <section class="hero">
+  <div class="hero-grid">
+   <div>
+    <div class="eyebrow">DevOps · SRE · Multi-site Docker · Kubernetes</div>
+    <h1>Operate with evidence.<br><span>Recover with confidence.</span></h1>
+    <p class="lead">A single presentation hub for the DevOps work recorded in the project tracker: Ubuntu server setup, multi-site Docker deployment, Nginx reverse proxy, Prometheus and Grafana monitoring, Kubernetes metrics, centralized Loki logs, alerting tests, recovery planning and the remaining operational tasks.</p>
+    <div class="actions">
+     <a class="btn primary" href="https://petitetamale3395.grafana.net/d/devops-lab-k8s-baseline" target="_blank" rel="noopener noreferrer">Open Kubernetes dashboard ↗</a>
+     <a class="btn" href="https://petitetamale3395.grafana.net/explore" target="_blank" rel="noopener noreferrer">Open logs in Grafana ↗</a>
+     <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab" target="_blank" rel="noopener noreferrer">Source repository ↗</a>
     </div>
+    <p class="smallnote">Project: DevOps Lab – Multi-site Docker · Tracker period: 25 Nov–02 Dec 2026 · Supplemental validation: 03 Dec 2026</p>
+   </div>
+   <aside class="statusbox">
+    <div class="status-head"><strong>Latest verified state · 03 Dec 2026</strong><span class="pill">Lab telemetry live</span></div>
+    <div class="statusrow"><i class="dot"></i><div><b>Multi-site Docker deployment</b><small>Three Nginx-served sites and reverse proxy tested</small></div><em>Done</em></div>
+    <div class="statusrow"><i class="dot"></i><div><b>Kubernetes metrics</b><small>Four core scrape jobs validated</small></div><em>Verified</em></div>
+    <div class="statusrow"><i class="dot"></i><div><b>Centralized Loki logs</b><small>HTTP 204 push; actual pod logs searchable</small></div><em>Verified</em></div>
+    <div class="statusrow"><i class="dot"></i><div><b>Alert lifecycle</b><small>Pod readiness alert fired, emailed and recovered</small></div><em>Tested</em></div>
+    <div class="statusrow"><i class="dot warn"></i><div><b>etcd watch warnings</b><small>Repeated compacted-revision messages are under review</small></div><em class="warn">Investigating</em></div>
+   </aside>
+  </div>
+ </section>
 
-    <section id="architecture" class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">01 / Architecture</div><h2>One operational view, multiple signals</h2></div>
-        <p>Metrics and logs are collected separately, labelled consistently, and explored together during troubleshooting.</p>
-      </div>
-      <div class="flow">
-        <article class="flow-step"><div class="flow-num">01 · WORKLOADS</div><h3>Docker & Kubernetes</h3><p>Demo web/API, PostgreSQL, containers, Kubernetes pods, nodes and control-plane components.</p></article>
-        <article class="flow-step"><div class="flow-num">02 · COLLECTION</div><h3>Prometheus & Alloy</h3><p>Prometheus scrapes cluster metrics. Grafana Alloy collects Kubernetes pod logs through the API.</p></article>
-        <article class="flow-step"><div class="flow-num">03 · STORAGE</div><h3>Grafana Cloud</h3><p>Prometheus-compatible metrics and Loki log streams are sent to managed observability backends.</p></article>
-        <article class="flow-step"><div class="flow-num">04 · OPERATIONS</div><h3>Dashboards & alerts</h3><p>Investigate CPU, memory, pod readiness, node state and logs; route alert notifications to email.</p></article>
-      </div>
-      <div class="grid-3" style="margin-top:14px">
-        <article class="card"><div class="card-icon">▦</div><h3>Local service lab</h3><p>Docker Compose includes Nginx, a small health-check API, PostgreSQL, Prometheus, Grafana, Node Exporter, cAdvisor, Blackbox Exporter and Uptime Kuma.</p><div class="foot">Resource limits · health checks · private Docker networks</div></article>
-        <article class="card"><div class="card-icon">⌘</div><h3>Kubernetes lab</h3><p>Docker Desktop Kubernetes with Helm-managed monitoring components, kube-state-metrics, kubelet and cAdvisor collection.</p><div class="foot">Helm chart: grafana/k8s-monitoring 4.6.2</div></article>
-        <article class="card"><div class="card-icon">⌁</div><h3>Operational discipline</h3><p>Runbooks, incident notes, capacity planning, backup/restore verification and safe change procedures are kept with the project.</p><div class="foot">Evidence first · controlled recovery · no production credentials</div></article>
-      </div>
-    </section>
+ <div class="stats" id="overview">
+  <article class="stat"><label>Workbook task IDs</label><strong>5</strong><small>DO-001 through DO-005 only</small></article>
+  <article class="stat"><label>Daily work entries</label><strong>6</strong><small>25 Nov to 02 Dec 2026</small></article>
+  <article class="stat"><label>Kubernetes scrape jobs</label><strong>4 / 4</strong><small>cAdvisor · kube-state · kubelet · resources</small></article>
+  <article class="stat"><label>Log pipeline</label><strong>Working</strong><small>Alloy → Loki → Grafana Explore</small></article>
+ </div>
 
-    <section id="observability" class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">02 / Observability</div><h2>Metrics explain what changed. Logs explain why.</h2></div>
-        <p>Use the links below to open the authenticated Grafana Cloud views. This showcase does not proxy or expose the private telemetry itself.</p>
-      </div>
-      <div class="two-col">
-        <article class="panel">
-          <h3>Kubernetes metrics</h3>
-          <p>Container and cluster signals are available in the Kubernetes baseline dashboard.</p>
-          <div class="metric-list">
-            <div class="metric-row"><span>Container CPU by namespace and pod</span><span class="tag">cAdvisor</span></div>
-            <div class="metric-row"><span>Container memory working set</span><span class="tag">cAdvisor</span></div>
-            <div class="metric-row"><span>Ready pods by namespace</span><span class="tag">kube-state-metrics</span></div>
-            <div class="metric-row"><span>Node readiness</span><span class="tag">kube-state-metrics</span></div>
-          </div>
-          <div class="query"><div class="query-label"><span>PromQL · CPU cores by pod</span><button class="copy" data-copy='sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{job="integrations/kubernetes/cadvisor",pod!=""}[5m]))'>Copy query</button></div><code>sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{job="integrations/kubernetes/cadvisor",pod!=""}[5m]))</code></div>
-          <div class="link-row"><a class="btn primary" href="https://petitetamale3395.grafana.net/d/devops-lab-k8s-baseline" target="_blank" rel="noopener noreferrer">Open metrics dashboard ↗</a></div>
-        </article>
-        <article class="panel">
-          <h3>Centralized Kubernetes logs</h3>
-          <p>Alloy reads pod logs through the Kubernetes API and forwards log streams to Grafana Cloud Loki.</p>
-          <div class="metric-list">
-            <div class="metric-row"><span>Log ingestion endpoint</span><span class="tag">Loki push</span></div>
-            <div class="metric-row"><span>Collector</span><span class="tag">Grafana Alloy</span></div>
-            <div class="metric-row"><span>Search labels</span><span class="tag">namespace · pod · container</span></div>
-            <div class="metric-row"><span>Validation</span><span class="tag">HTTP 204 + query result</span></div>
-          </div>
-          <div class="query"><div class="query-label"><span>LogQL · all namespaced pod logs</span><button class="copy" data-copy='{namespace=~".+"}'>Copy query</button></div><code>{namespace=~".+"}</code></div>
-          <div class="query"><div class="query-label"><span>LogQL · search errors</span><button class="copy" data-copy='{namespace=~".+"} |~ "(?i)(error|failed|panic|fatal)"'>Copy query</button></div><code>{namespace=~".+"} |~ "(?i)(error|failed|panic|fatal)"</code></div>
-          <div class="link-row"><a class="btn primary" href="https://petitetamale3395.grafana.net/explore" target="_blank" rel="noopener noreferrer">Open Loki Explore ↗</a></div>
-        </article>
-      </div>
-      <p class="disclaimer">Validation evidence from 03 Dec 2026: a test log push returned HTTP 204, the test stream was queryable, and a namespace-wide Loki query returned Kubernetes pod log entries. Log counts and query results are time-bound snapshots, not live counters on this static page.</p>
-    </section>
+ <section class="section" id="stack">
+  <div class="sectionhead"><div><div class="eyebrow">01 / Environment & architecture</div><h2>From a local server lab to cloud observability</h2></div><p>The work progressed in layers. The multi-site Docker environment remains a separate local learning lab; Kubernetes metrics and logs are sent to Grafana Cloud for centralized review.</p></div>
+  <div class="flow">
+   <div><small>01 · INFRASTRUCTURE</small><h3>Ubuntu 24.04 + Multipass</h3><p>VM with 4 vCPU, 6 GB RAM and 40 GB disk. Docker Engine and Compose installed.</p></div>
+   <div><small>02 · APPLICATION DELIVERY</small><h3>Docker Compose + Nginx</h3><p>Company, Shop and Admin sample sites in separate Nginx containers, reverse-proxied at distinct paths with separate networks and persistent host volumes.</p></div>
+   <div><small>03 · COLLECTION</small><h3>Prometheus + Alloy</h3><p>Node Exporter, Windows Exporter, cAdvisor, kube-state-metrics and kubelet metrics; Alloy collects Kubernetes pod logs.</p></div>
+   <div><small>04 · OBSERVABILITY</small><h3>Grafana Cloud</h3><p>Metrics dashboards, Loki log search, alert rules, email notifications and operational investigation.</p></div>
+  </div>
+  <div class="grid3" style="margin-top:13px">
+   <article class="card"><div class="icon">01</div><h3>Multi-site Docker environment</h3><p>Ubuntu 24.04 Multipass VM; three Nginx containers for Company, Shop and Admin; Nginx reverse proxy routes <code>/company</code>, <code>/shop</code> and <code>/admin</code>; separate Compose networks and persistent host volumes.</p><div class="foot">Validation recorded: HTTP 200 and Windows-host browser access. Container stop/restart recovery practised.</div></article>
+   <article class="card"><div class="icon">02</div><h3>Local service operations lab</h3><p>Compose project also includes a health-check web/API pair, PostgreSQL, Prometheus, Grafana, Node Exporter, cAdvisor, Blackbox Exporter, PostgreSQL exporter and Uptime Kuma.</p><div class="foot">Health checks, private networks, persistent volumes, resource limits and log rotation are configured in the lab.</div></article>
+   <article class="card"><div class="icon">03</div><h3>Kubernetes monitoring stack</h3><p>Docker Desktop Kubernetes with Helm-managed Grafana Kubernetes Monitoring, Grafana Alloy, kube-state-metrics, kubelet and cAdvisor integrations.</p><div class="foot">Chart version 4.6.2 · Helm 3.22.1 · cluster context docker-desktop.</div></article>
+  </div>
+  <div class="two" style="margin-top:13px">
+   <article class="panel"><h3>Core tools and components</h3><div class="list">
+    <div class="listrow"><span>Virtualization / Linux</span><span class="tag">Multipass · Ubuntu 24.04 · WSL2</span></div>
+    <div class="listrow"><span>Container runtime / orchestration</span><span class="tag">Docker · Compose · Kubernetes</span></div>
+    <div class="listrow"><span>Web / reverse proxy</span><span class="tag">Nginx</span></div>
+    <div class="listrow"><span>Metrics</span><span class="tag">Prometheus · Node Exporter · cAdvisor</span></div>
+    <div class="listrow"><span>Availability / uptime</span><span class="tag">Blackbox Exporter · Uptime Kuma</span></div>
+    <div class="listrow"><span>Dashboards / alerts / logs</span><span class="tag">Grafana · Alloy · Loki</span></div>
+    <div class="listrow"><span>Database / exporter</span><span class="tag">PostgreSQL · postgres_exporter</span></div>
+   </div></article>
+   <article class="panel"><h3>Operational design choices</h3><div class="list">
+    <div class="listrow"><span>Isolation</span><span class="tag">Separate app/data/monitoring networks</span></div>
+    <div class="listrow"><span>Persistence</span><span class="tag">Named volumes + host mounts</span></div>
+    <div class="listrow"><span>Resource controls</span><span class="tag">Container CPU / memory limits</span></div>
+    <div class="listrow"><span>Health validation</span><span class="tag">HTTP / readiness / health checks</span></div>
+    <div class="listrow"><span>Security posture</span><span class="tag">Loopback-bound local dashboards</span></div>
+    <div class="listrow"><span>Source control</span><span class="tag">Runbooks · Compose · monitoring config</span></div>
+   </div></article>
+  </div>
+ </section>
 
-    <section id="alerts" class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">03 / Alerting & response</div><h2>Detect, notify, verify recovery</h2></div>
-        <p>Alert rules are designed around actionable signals and evaluated with a pending period to reduce noise.</p>
-      </div>
-      <div class="grid-3">
-        <article class="card"><div class="card-icon">!</div><h3>Scrape target missing</h3><p>A Grafana-managed rule checks the four core Kubernetes monitoring jobs and alerts when a required target is unavailable.</p><div class="foot">No-data condition configured · email route attached</div><div class="link-row"><a class="btn secondary" href="https://petitetamale3395.grafana.net/alerting/grafana/fe576a7c-e848-48a5-bd53-8d8782a8a952/view" target="_blank" rel="noopener noreferrer">View alert rule ↗</a></div></article>
-        <article class="card"><div class="card-icon">✉</div><h3>Email notifications</h3><p>A Grafana contact point and notification policy were configured. Test notifications were received successfully.</p><div class="foot">Recipient configuration remains inside Grafana Cloud</div></article>
-        <article class="card"><div class="card-icon">↻</div><h3>Pod readiness incident drill</h3><p>A temporary lab Deployment was made unready, the Kubernetes not-ready alert fired, then the readiness probe was corrected and the test namespace removed.</p><div class="foot">Controlled test completed · temporary resources cleaned up</div></article>
-      </div>
-      <div class="notice"><div class="icon">▲</div><div><h3>Open investigation — Kubernetes API watch warnings</h3><p>The API server is passing its detailed <code>/readyz</code> checks, including etcd readiness. However, the last observed sample contained 68 <code>required revision has been compacted</code> warnings in five minutes. Scheduled etcd compactions completed, but the repeated watch-recovery pattern remains under investigation. No etcd or API-server restart or retention change has been made.</p></div></div>
-    </section>
+ <section class="section" id="tasks">
+  <div class="sectionhead"><div><div class="eyebrow">02 / Excel task register</div><h2>Tracked deliverables and current position</h2></div><p>These are the five DevOps task rows from the workbook. Crum & Bloom rows and related sheets are intentionally excluded. Search by task ID, title, workstream or keyword.</p></div>
+  <div class="tasktools"><input id="taskSearch" type="search" placeholder="Search task ID, workstream, evidence or next step…"><select id="taskFilter"><option value="all">All statuses</option><option value="done">Completed</option><option value="progress">In progress</option><option value="pending">Pending</option></select></div>
+  <div class="tasks" id="taskList">
+   <details class="task" data-status="done" data-search="DO-001 infrastructure Ubuntu 24.04 Multipass VM Docker Compose 4 cores 6GB 40GB server setup">
+    <summary><span class="taskid">DO-001</span><span><span class="tasktitle">Ubuntu 24.04 VM (Multipass) with Docker + Compose</span><span class="taskmeta"><span class="state">Completed</span><span class="tag">Infrastructure</span><span class="tag">High priority</span></span></span><span class="percent">100%</span></summary>
+    <div class="taskbody"><p><strong>Workbook evidence:</strong> Ubuntu 24.04 VM provisioned through Multipass with 4 cores, 6 GB RAM and 40 GB disk; Docker Engine and Compose installed.</p><p><strong>Outcome:</strong> Base VM prepared for multi-site hosting and monitoring exercises. Linux fundamentals, Docker and Compose operations were practised.</p><p><strong>Evidence date:</strong> 25 Nov 2026.</p></div>
+   </details>
+   <details class="task" data-status="done" data-search="DO-002 deployment three sites separate Nginx containers reverse proxy Compose separate networks persistent volumes Company E-commerce Admin HTTP 200 recovery">
+    <summary><span class="taskid">DO-002</span><span><span class="tasktitle">Three sites in separate Nginx containers behind a reverse proxy</span><span class="taskmeta"><span class="state">Completed</span><span class="tag">Deployment</span><span class="tag">High priority</span></span></span><span class="percent">100%</span></summary>
+    <div class="taskbody"><p><strong>Workbook evidence:</strong> Company, E-commerce/Shop and Admin Dashboard sites deployed as separate Nginx containers, managed by Docker Compose, with separate networks, persistent host volumes and a reverse proxy.</p><p><strong>Validation:</strong> HTTP 200 verified on all three routes; browser access from Windows host confirmed; container stop/restart recovery practised.</p><p><strong>Evidence date:</strong> 25 Nov 2026.</p></div>
+   </details>
+   <details class="task" data-status="progress" data-search="DO-003 monitoring Prometheus Grafana Node Exporter cAdvisor Blackbox Uptime Kuma Windows Ubuntu exporters Grafana Cloud Kubernetes dashboard alerts Loki">
+    <summary><span class="taskid">DO-003</span><span><span class="tasktitle">Prometheus + Grafana with exporters, availability and uptime monitoring</span><span class="taskmeta"><span class="state progress">In progress</span><span class="tag">Monitoring</span><span class="tag">High priority</span></span></span><span class="percent">Workbook: 60%</span></summary>
+    <div class="taskbody"><p><strong>Workbook checkpoint:</strong> 60% recorded on 26 Nov 2026 when Prometheus, Node Exporter, cAdvisor and Grafana were installed and all three Prometheus targets were UP.</p><p><strong>Subsequent work (01–03 Dec):</strong> Windows and Ubuntu metrics integrated; Server Operations Overview expanded to 26 panels; Grafana Cloud Kubernetes dashboard created; four Kubernetes scrape jobs validated; alert rule and email notification tested; Grafana Alloy log collection now verified end to end with Loki.</p><p><strong>Still outstanding within this workstream:</strong> complete Blackbox website checks and Uptime Kuma monitor configuration/verification, compare Zabbix with Prometheus/Grafana, and perform longer-duration monitoring checks.</p><p><strong>Latest evidence:</strong> 03 Dec 2026.</p></div>
+   </details>
+   <details class="task" data-status="pending" data-search="DO-004 security recovery SSH hardening firewall backup restore automated failure handling">
+    <summary><span class="taskid">DO-004</span><span><span class="tasktitle">SSH hardening, firewall, backup/restore and automated failure handling</span><span class="taskmeta"><span class="state pending">Pending</span><span class="tag">Security / Recovery</span><span class="tag">High priority</span></span></span><span class="percent">0% recorded</span></summary>
+    <div class="taskbody"><p><strong>Workbook status:</strong> Pending. This is the next major operational workstream.</p><p><strong>Scope:</strong> Harden SSH access, define host firewall rules, execute and verify PostgreSQL backup/restore, protect backup copies off-host, and design controlled failure handling.</p><p><strong>Current repository support:</strong> backup and restore-test scripts and supporting documentation are present in the source repository; execution against a validated dataset and recovery sign-off have not been recorded as completed.</p></div>
+   </details>
+   <details class="task" data-status="progress" data-search="DO-005 documentation final demo handover operational runbooks capacity planning incident runbook SLO Netlify GitHub showcase deployment">
+    <summary><span class="taskid">DO-005</span><span><span class="tasktitle">Documentation and final demo</span><span class="taskmeta"><span class="state progress">In progress · updated</span><span class="tag">Documentation</span><span class="tag">High priority</span></span></span><span class="percent">Publish pending</span></summary>
+    <div class="taskbody"><p><strong>Workbook checkpoint:</strong> Pending after the 02 Dec entry. Since then, presenter notes, Kubernetes observability notes, deployment instructions and this leadership showcase have been committed to GitHub.</p><p><strong>Remaining:</strong> publish the latest showcase revision to the existing Netlify production URL and complete the leadership handover/demo.</p><p><strong>Source:</strong> <a href="https://github.com/RohanK6136/devops-server-operations-lab" target="_blank" rel="noopener noreferrer">GitHub project repository</a>.</p></div>
+   </details>
+  </div>
+  <p class="disclaimer">Progress figures above are reproduced from the Excel task checkpoint where available. DO-003's 60% is the original 26-Nov tracker value; later verified work is listed separately rather than inventing a new percentage. DO-005 reflects documentation added after the workbook snapshot; Netlify production publishing remains pending.</p>
+ </section>
 
-    <section id="demo" class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">04 / Leadership walkthrough</div><h2>A practical 8–10 minute demo</h2></div>
-        <p>Use this sequence to explain the architecture, show proof in Grafana, and demonstrate operational thinking without changing the environment during the meeting.</p>
-      </div>
-      <div class="two-col">
-        <div class="panel">
-          <div class="steps">
-            <div class="step"><div><h3>Start with the architecture</h3><p>Explain the workload → collector → Grafana Cloud → alert flow. Clarify that this is an isolated lab, not the company production server.</p></div></div>
-            <div class="step"><div><h3>Open the Kubernetes baseline dashboard</h3><p>Show CPU by pod, memory working set, pod readiness by namespace and node readiness. Explain which exporter supplies each signal.</p></div></div>
-            <div class="step"><div><h3>Open Loki Explore</h3><p>Run <code>{namespace=~".+"}</code>. Expand a line and point out namespace, pod, container and service labels.</p></div></div>
-            <div class="step"><div><h3>Show alerting and recovery evidence</h3><p>Open the scrape-target rule and explain the completed pod-readiness test and email notification verification.</p></div></div>
-            <div class="step"><div><h3>Close with the investigation</h3><p>Show the API-server watch warnings alongside passing readiness checks. Explain the evidence collected and why no disruptive change was made prematurely.</p></div></div>
-          </div>
-        </div>
-        <div class="panel">
-          <h3>Local lab commands</h3>
-          <p>These commands are for the machine hosting the Docker Compose lab. They are not run by this public webpage.</p>
-          <div class="query"><div class="query-label"><span>Show service state</span><button class="copy" data-copy="docker compose ps">Copy</button></div><code>docker compose ps</code></div>
-          <div class="query"><div class="query-label"><span>Check application health</span><button class="copy" data-copy="curl -i http://127.0.0.1:8080/health">Copy</button></div><code>curl -i http://127.0.0.1:8080/health</code></div>
-          <div class="query"><div class="query-label"><span>Check Kubernetes readiness</span><button class="copy" data-copy="kubectl get --raw='/readyz?verbose'">Copy</button></div><code>kubectl get --raw='/readyz?verbose'</code></div>
-          <div class="link-row">
-            <a class="btn secondary" href="https://github.com/RohanK6136/devops-server-operations-lab" target="_blank" rel="noopener noreferrer">Source repository ↗</a>
-            <a class="btn secondary" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/LEADERSHIP-DEMO.md" target="_blank" rel="noopener noreferrer">Presenter notes ↗</a>
-          </div>
-          <p class="disclaimer">Before presenting: sign in to Grafana Cloud in a separate browser tab and verify the dashboard, Explore view and alert rule are accessible. Do not run a failure simulation on the live cluster during the meeting.</p>
-        </div>
-      </div>
-    </section>
+ <section class="section" id="timeline">
+  <div class="sectionhead"><div><div class="eyebrow">03 / Daily tracker & EOD updates</div><h2>Work completed, day by day</h2></div><p>Consolidated from the workbook's DevOps daily entries and subsequent verified progress through 03 Dec. Entries marked as draft in the workbook are labelled for review, not presented as confirmed testing.</p></div>
+  <div class="timeline">
+   <article class="timeline-item"><div><div class="date">25 NOV 2026</div><div class="hours">DO-DAY-001</div></div><div><h3>Ubuntu VM, Docker Compose and three-site Nginx reverse proxy</h3><p>Built the Ubuntu 24.04 Multipass VM (4 cores / 6 GB RAM / 40 GB disk), installed Docker and Compose, and deployed three sample sites: Company, Shop and Admin.</p><ul><li>Separate Nginx containers and Compose networks.</li><li>Persistent host volumes and Nginx reverse proxy routes: <code>/company</code>, <code>/shop</code>, <code>/admin</code>.</li><li>HTTP 200 and browser access from Windows verified; container stop/start recovery practised.</li></ul></div></article>
+   <article class="timeline-item"><div><div class="date">26 NOV 2026</div><div class="hours">DO-DAY-002</div></div><div><h3>Prometheus, Node Exporter, cAdvisor and Grafana</h3><p>Installed Prometheus and Grafana; all three initial Prometheus targets were UP. Node Exporter supplied VM CPU, memory and disk metrics; cAdvisor supplied per-container metrics.</p><ul><li>Connected Grafana to Prometheus and ran PromQL in Explore.</li><li>Workbook test snapshot: CPU about 2.55%, RAM 20.6%, disk 20.5% at the time queried.</li><li>Next focus was consolidated dashboards, availability checks, alerting and recovery.</li></ul></div></article>
+   <article class="timeline-item"><div><div class="date">27 NOV 2026</div><div class="hours">DO-DAY-003</div></div><div><h3>Docker, Compose and Ubuntu server administration practice</h3><p>Continued hands-on container management, deployments, Linux commands and server-health checks. Explored CPU, memory and disk monitoring and updated DevOps learning notes.</p><p class="hours">Workbook note: validation evidence was marked as a suggested draft and not independently verified.</p></div></article>
+   <article class="timeline-item"><div><div class="date">30 NOV 2026</div><div class="hours">DO-DAY-004</div></div><div><h3>Prometheus/Grafana observability and Kubernetes integration review</h3><p>Continued exporter-based metric collection, reviewed Grafana dashboards and visualization, researched server observability and prepared Windows/Ubuntu exporter and Grafana Cloud integration work.</p></div></article>
+   <article class="timeline-item"><div><div class="date">01 DEC 2026</div><div class="hours">DO-DAY-005</div></div><div><h3>Windows + Ubuntu metrics, Grafana Cloud and Kubernetes foundation</h3><p>Configured Windows Exporter (CPU/memory) and Ubuntu Node Exporter (CPU, memory, filesystem); validated targets and alert rules.</p><ul><li>Expanded Server Operations Overview to 26 panels.</li><li>Created Grafana Cloud stack and an initial Kubernetes dashboard.</li><li>Installed Helm, configured Docker Desktop Kubernetes; node reported Ready; created monitoring namespace and credentials Secret.</li></ul></div></article>
+   <article class="timeline-item"><div><div class="date">02 DEC 2026</div><div class="hours">DO-DAY-006</div></div><div><h3>Kubernetes metrics, alerting and Loki logging preparation</h3><p>Configured Grafana Kubernetes Monitoring with Helm chart 4.6.2. Metrics for cAdvisor, kube-state-metrics, kubelet and Kubernetes resources were collected. Created the Kubernetes Baseline dashboard for pod CPU, memory, readiness and node readiness.</p><ul><li>Configured Grafana contact point, notification policy and scrape-target alert; test emails received.</li><li>Simulated pod readiness failure: alert progressed Pending → Firing; email received; probe restored; recovery verified; temporary namespace deleted.</li><li>Prepared Alloy logs collector and updated the Kubernetes Secret for Loki authentication.</li></ul></div></article>
+   <article class="timeline-item"><div><div class="date">03 DEC 2026</div><div class="hours">Supplemental verification</div></div><div><h3>Centralized logging completed; control-plane investigation opened</h3><p>Direct Loki push returned HTTP 204 using the credential stored in Kubernetes. The test log was queryable in Grafana Explore, and a namespace-wide query returned real Kubernetes pod logs. Alloy showed no matching 401/invalid-token errors in the five-minute follow-up check.</p><ul><li>Actual cluster logs are flowing through Alloy into Grafana Cloud Loki.</li><li>API-server readiness checks passed, including etcd and etcd-readiness.</li><li>Repeated <code>required revision has been compacted</code> watch warnings were observed (68 in a five-minute sample); etcd scheduled compactions completed. Root cause remains under investigation.</li></ul></div></article>
+  </div>
+ </section>
 
-    <section id="status" class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">05 / Scope & status</div><h2>What this demo is — and is not</h2></div>
-        <p>Keep the boundary between a learning proof-of-concept and a production-ready service explicit.</p>
-      </div>
-      <div class="grid-3">
-        <article class="card"><div class="card-icon">✓</div><h3>Demonstrated</h3><p>Container health checks, Prometheus metrics, Kubernetes metrics, centralized Loki logs, Grafana dashboards, alert routing and a controlled alert-recovery exercise.</p></article>
-        <article class="card"><div class="card-icon">◷</div><h3>Still to validate</h3><p>Repeated etcd-compaction watch warnings, long-duration stability, off-host encrypted backup retention, real workload load testing and team-approved production notification routes.</p></article>
-        <article class="card"><div class="card-icon">⌂</div><h3>Production boundary</h3><p>This is a standalone demonstration. No company server, customer data, production credentials or production deployment is connected to this public showcase.</p></article>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap foot-row">
-      <span>DevOps Operations Lab · Built for hands-on reliability engineering</span>
-      <span>Published static showcase · Telemetry remains in authenticated Grafana Cloud</span>
+ <section class="section" id="observability">
+  <div class="sectionhead"><div><div class="eyebrow">04 / Metrics, logs & alerting</div><h2>Open the real monitoring evidence</h2></div><p>These Grafana Cloud links open authenticated views. This public page is a presentation hub; it does not expose access tokens or proxy private telemetry.</p></div>
+  <div class="two">
+   <article class="panel"><h3>Kubernetes Baseline dashboard</h3><p>Four main signals are included: container CPU, memory working set, ready pods by namespace and node readiness.</p>
+    <div class="list">
+     <div class="listrow"><span>Container CPU by namespace / pod</span><span class="tag">cAdvisor</span></div>
+     <div class="listrow"><span>Container memory working set</span><span class="tag">cAdvisor</span></div>
+     <div class="listrow"><span>Ready pods by namespace</span><span class="tag">kube-state-metrics</span></div>
+     <div class="listrow"><span>Node readiness</span><span class="tag">kube-state-metrics</span></div>
     </div>
-  </footer>
-  <script>
-    document.querySelectorAll("[data-copy]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const original = button.textContent;
-        try {
-          await navigator.clipboard.writeText(button.dataset.copy);
-          button.textContent = "Copied";
-          setTimeout(() => { button.textContent = original; }, 1400);
-        } catch {
-          button.textContent = "Select query";
-        }
-      });
-    });
-  </script>
+    <div class="query"><div class="qhead"><span>PromQL · CPU cores by pod</span><button class="copy" data-copy='sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{job="integrations/kubernetes/cadvisor",pod!=""}[5m]))'>Copy</button></div><code>sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{job="integrations/kubernetes/cadvisor",pod!=""}[5m]))</code></div>
+    <div class="query"><div class="qhead"><span>PromQL · memory in MiB</span><button class="copy" data-copy='sum by (namespace, pod) (container_memory_working_set_bytes{job="integrations/kubernetes/cadvisor",pod!=""}) / 1024 / 1024'>Copy</button></div><code>sum by (namespace, pod) (container_memory_working_set_bytes{job="integrations/kubernetes/cadvisor",pod!=""}) / 1024 / 1024</code></div>
+    <div class="footlinks"><a class="btn primary" href="https://petitetamale3395.grafana.net/d/devops-lab-k8s-baseline" target="_blank" rel="noopener noreferrer">Open Kubernetes dashboard ↗</a></div>
+   </article>
+   <article class="panel"><h3>Centralized Kubernetes logs</h3><p>Grafana Alloy reads pod logs through the Kubernetes API and sends them to Grafana Cloud Loki. The test push returned HTTP 204 and actual pod streams were queried successfully.</p>
+    <div class="list">
+     <div class="listrow"><span>Collector</span><span class="tag">Grafana Alloy · alloy-logs</span></div>
+     <div class="listrow"><span>Log backend</span><span class="tag">Grafana Cloud Loki</span></div>
+     <div class="listrow"><span>Search labels</span><span class="tag">namespace · pod · container</span></div>
+     <div class="listrow"><span>Validated</span><span class="tag">HTTP 204 + actual logs</span></div>
+    </div>
+    <div class="query"><div class="qhead"><span>LogQL · all namespaced pod logs</span><button class="copy" data-copy='{namespace=~".+"}'>Copy</button></div><code>{namespace=~".+"}</code></div>
+    <div class="query"><div class="qhead"><span>LogQL · error-like text</span><button class="copy" data-copy='{namespace=~".+"} |~ "(?i)(error|failed|panic|fatal)"'>Copy</button></div><code>{namespace=~".+"} |~ "(?i)(error|failed|panic|fatal)"</code></div>
+    <div class="footlinks"><a class="btn primary" href="https://petitetamale3395.grafana.net/explore" target="_blank" rel="noopener noreferrer">Open Grafana Explore ↗</a></div>
+   </article>
+  </div>
+  <div class="grid3" style="margin-top:13px">
+   <article class="card"><div class="icon">AL</div><h3>Scrape-target alert</h3><p>Grafana-managed rule checks the four core Kubernetes scrape jobs and alerts when a required target is missing. No-data behavior and email route are configured.</p><div class="footlinks"><a class="btn" href="https://petitetamale3395.grafana.net/alerting/grafana/fe576a7c-e848-48a5-bd53-8d8782a8a952/view" target="_blank" rel="noopener noreferrer">Open alert rule ↗</a></div></article>
+   <article class="card"><div class="icon">✉</div><h3>Email alert notifications</h3><p>Grafana contact point and default notification policy configured; test notifications arrived. Pod readiness incident drill also generated a firing notification.</p><div class="foot">Recipient and access credentials remain private in Grafana.</div></article>
+   <article class="card"><div class="icon">↻</div><h3>Failure / recovery validation</h3><p>Temporary not-ready pod test caused the alert to fire. The readiness probe was corrected, pod recovered, and the test namespace was deleted.</p><div class="foot">Controlled non-production lab test completed.</div></article>
+  </div>
+  <div class="notice"><div><b>Open investigation — Kubernetes API-server watch warnings</b><p>On 03 Dec, <code>/readyz?verbose</code> passed (including etcd, etcd-readiness and informer-sync), but one five-minute log sample contained 68 occurrences of <code>watch chan error: etcdserver: mvcc: required revision has been compacted</code>. Scheduled etcd compactions completed in the captured logs. This is not currently confirmed as an API-server outage; the repeated watch-recovery pattern remains open. No manual compaction, control-plane restart or retention change has been applied.</p></div></div>
+ </section>
+
+ <section class="section" id="roadmap">
+  <div class="sectionhead"><div><div class="eyebrow">05 / Remaining work</div><h2>Next actions and operational handover</h2></div><p>Items that remain open are presented as work to complete, not as delivered features.</p></div>
+  <div class="roadmap">
+   <article class="card"><div class="icon">01</div><h3>Security baseline</h3><p>Complete SSH hardening, host firewall rules and access review. Keep Grafana, Prometheus, exporters and Uptime Kuma behind approved local/VPN/authenticated access.</p><div class="foot">Workbook task DO-004 · Pending</div></article>
+   <article class="card"><div class="icon">02</div><h3>Backup and restore proof</h3><p>Run PostgreSQL backup and restore-test scripts against test data, validate the recovered dataset, establish encrypted off-host copy and retention, and capture evidence.</p><div class="foot">Workbook task DO-004 · Execution/sign-off pending</div></article>
+   <article class="card"><div class="icon">03</div><h3>Availability monitoring</h3><p>Finish Blackbox website probes and Uptime Kuma monitors for the three sample sites; verify alert and recovery notifications.</p><div class="foot">Workbook task DO-003 · Remaining validation</div></article>
+   <article class="card"><div class="icon">04</div><h3>Monitoring strategy comparison</h3><p>Complete a practical Zabbix versus Prometheus/Grafana comparison covering setup effort, discovery, dashboards, alerting, scale, maintenance and cost.</p><div class="foot">Workbook task DO-003 · Pending</div></article>
+   <article class="card"><div class="icon">05</div><h3>Investigate etcd watch warnings</h3><p>Inspect etcd compaction flags, API-server and etcd metrics, identify the affected watch clients and confirm whether warning frequency decreases. Avoid disruptive changes without evidence.</p><div class="foot">Opened 03 Dec 2026 · In progress</div></article>
+   <article class="card"><div class="icon">06</div><h3>Publish and present</h3><p>Publish the committed showcase to the existing Netlify site, verify links from a clean browser session and walk the manager through metrics, logs, alerts and open actions.</p><div class="foot">Workbook task DO-005 · Netlify production publish pending</div></article>
+  </div>
+  <div class="panel" style="margin-top:14px"><h3>Source files and runbooks</h3><p>Configuration, operations scripts and documentation are tracked in GitHub. Use these references to go deeper during review.</p>
+   <div class="footlinks">
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab" target="_blank" rel="noopener noreferrer">Repository ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/LEADERSHIP-DEMO.md" target="_blank" rel="noopener noreferrer">Leadership presenter notes ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/KUBERNETES-OBSERVABILITY.md" target="_blank" rel="noopener noreferrer">Kubernetes observability notes ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/MONITORING-SETUP.md" target="_blank" rel="noopener noreferrer">Monitoring setup ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/INCIDENT-RUNBOOK.md" target="_blank" rel="noopener noreferrer">Incident runbook ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/CAPACITY-PLANNING.md" target="_blank" rel="noopener noreferrer">Capacity planning ↗</a>
+    <a class="btn" href="https://github.com/RohanK6136/devops-server-operations-lab/blob/main/docs/DATABASE-BACKUP-RESTORE.md" target="_blank" rel="noopener noreferrer">Database backup / restore ↗</a>
+   </div>
+  </div>
+  <p class="disclaimer">Scope note: this showcase covers the DevOps Lab – Multi-site Docker workstream only. It intentionally excludes unrelated project records. The lab is a standalone proof of concept and is not deployed to a company production server. Grafana links require an authenticated Grafana Cloud session; this static Netlify page does not expose telemetry credentials.</p>
+ </section>
+</main>
+<footer><div class="wrap footrow"><span>DevOps Operations Lab · Project evidence and presentation hub</span><span>Tracker-based summary + validation updates through 03 Dec 2026</span></div></footer>
+<script>
+(function(){
+ const search=document.getElementById("taskSearch"), filter=document.getElementById("taskFilter"), cards=Array.from(document.querySelectorAll("#taskList .task"));
+ function apply(){const q=(search.value||"").toLowerCase().trim(),s=filter.value;cards.forEach(c=>{const okq=!q||(c.dataset.search+" "+c.textContent).toLowerCase().includes(q);const oks=s==="all"||c.dataset.status===s;c.style.display=okq&&oks?"":"none";});}
+ search.addEventListener("input",apply);filter.addEventListener("change",apply);
+ document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{const t=b.textContent;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copied";setTimeout(()=>b.textContent=t,1200);}catch{b.textContent="Copy unavailable";}}));
+})();
+</script>
 </body>
 </html>
