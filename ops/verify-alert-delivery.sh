@@ -19,6 +19,7 @@ done
 
 python3 - "$ROOT_DIR/ops/send-test-alert.sh" <<'PY'
 import json
+import os
 import subprocess
 import sys
 import time
@@ -26,8 +27,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-alertmanager_url = __import__("os").environ["ALERTMANAGER_URL"].rstrip("/")
-mailpit_url = __import__("os").environ["MAILPIT_URL"].rstrip("/")
+alertmanager_url = os.environ["ALERTMANAGER_URL"].rstrip("/")
+mailpit_url = os.environ["MAILPIT_URL"].rstrip("/")
 test_alert_name = "DevOpsLabNotificationTest"
 timeout_seconds = 260
 poll_interval_seconds = 5
@@ -37,17 +38,21 @@ def get_json(url):
     with urlopen(request, timeout=10) as response:
         return json.loads(response.read().decode("utf-8"))
 
-def message_summaries():
-    query = urlencode({"start": 0, "limit": 100})
-    payload = get_json(f"{mailpit_url}/api/v1/messages?{query}")
+def get_search_results():
+    query = urlencode({
+        "query": f'subject:"{test_alert_name}"',
+        "start": 0,
+        "limit": 100,
+    })
+    payload = get_json(f"{mailpit_url}/api/v1/search?{query}")
     messages = payload.get("messages")
     if not isinstance(messages, list):
-        raise RuntimeError("Mailpit API response did not contain a messages array")
+        raise RuntimeError("Mailpit search response did not contain a messages array")
     return messages
 
 try:
     get_json(f"{alertmanager_url}/api/v2/status")
-    before = message_summaries()
+    before = get_search_results()
 except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
     print(f"ERROR: could not read Alertmanager/Mailpit before the test: {exc}", file=sys.stderr)
     sys.exit(1)
@@ -69,7 +74,7 @@ last_error = None
 
 while time.monotonic() < deadline:
     try:
-        messages = message_summaries()
+        messages = get_search_results()
         for message in messages:
             message_id = str(message.get("ID", message.get("id", "")))
             if not message_id or message_id in baseline_ids:
@@ -77,7 +82,15 @@ while time.monotonic() < deadline:
 
             subject = str(message.get("Subject", message.get("subject", "")))
             snippet = str(message.get("Snippet", message.get("snippet", "")))
-            searchable = f"{subject} {snippet}".lower()
+            body = ""
+            try:
+                request = Request(f"{mailpit_url}/view/{message_id}.txt")
+                with urlopen(request, timeout=10) as response:
+                    body = response.read().decode("utf-8", errors="replace")
+            except (HTTPError, URLError, TimeoutError):
+                pass
+
+            searchable = f"{subject} {snippet} {body}".lower()
             if test_alert_name.lower() not in searchable:
                 continue
 
