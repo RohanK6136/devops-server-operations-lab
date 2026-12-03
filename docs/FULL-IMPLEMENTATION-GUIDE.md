@@ -40,16 +40,26 @@ docker compose ps
 
 Expected local URLs:
 
-- Main operations page: http://127.0.0.1:8080/
-- Company: http://127.0.0.1:8080/company/
-- Shop: http://127.0.0.1:8080/shop/
-- Admin sample: http://127.0.0.1:8080/admin/
-- API readiness: http://127.0.0.1:8080/api/health
+- Main operations page: http://127.0.0.1:8088/
+- Company: http://127.0.0.1:8088/company/
+- Shop: http://127.0.0.1:8088/shop/
+- Admin sample: http://127.0.0.1:8088/admin/
+- API readiness: http://127.0.0.1:8088/api/health
 - Prometheus: http://127.0.0.1:9090/targets
 - Grafana: http://127.0.0.1:3000/
 - Uptime Kuma: http://127.0.0.1:3001/
 
 Prometheus, Grafana and Uptime Kuma host ports are bound to loopback. Do not open ports 3000, 3001 or 9090 on the public firewall.
+
+For your Windows-host-to-Multipass access pattern, find the VM's current address with `multipass info <instance-name>`, then set `WEB_BIND_IP=<that-private-IPv4>` and `WEB_PORT=8088` in the VM's local `.env`. This binds only the website reverse-proxy port to the VM's private interface, so Windows can open `http://<VM-private-IPv4>:8088/company/`, `/shop/` and `/admin/`. The address is private, not a public production address; do not create public DNS for it.
+
+To keep Grafana, Prometheus and Uptime Kuma private while opening their UIs from Windows, run an SSH tunnel in PowerShell (replace the SSH username and VM address):
+
+~~~powershell
+ssh -N -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 -L 9090:127.0.0.1:9090 <vm-ssh-user>@<vm-private-ip>
+~~~
+
+Then open `http://127.0.0.1:3000`, `http://127.0.0.1:3001` and `http://127.0.0.1:9090/targets` on Windows.
 
 ## B. Set up actual website availability checks
 

@@ -37,10 +37,10 @@ docker compose up -d --build
 Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat.
 
 Default endpoints are loopback-only:
-- Main dashboard: http://127.0.0.1:8080/
-- Company: http://127.0.0.1:8080/company/
-- Shop: http://127.0.0.1:8080/shop/
-- Admin sample: http://127.0.0.1:8080/admin/
+- Main dashboard: http://127.0.0.1:8088/
+- Company: http://127.0.0.1:8088/company/
+- Shop: http://127.0.0.1:8088/shop/
+- Admin sample: http://127.0.0.1:8088/admin/
 - Prometheus: http://127.0.0.1:9090/
 - Grafana: http://127.0.0.1:3000/
 - Uptime Kuma: http://127.0.0.1:3001/
