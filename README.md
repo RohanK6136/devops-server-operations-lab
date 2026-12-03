@@ -32,7 +32,7 @@ nano .env
 docker compose config --quiet
 docker compose up -d --build
 ./ops/verify-stack.sh
-./ops/verify-monitoring.sh
+bash ./ops/verify-monitoring.sh
 ~~~
 
 Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat. Prometheus alerts are routed to the local Mailpit inbox by default; this is a test receiver, not an external email service.

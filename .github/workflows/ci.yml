@@ -35,6 +35,7 @@ jobs:
           cp .env.example .env
           sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-postgres-password/' .env
           sed -i 's/REPLACE_WITH_A_DIFFERENT_LONG_RANDOM_PASSWORD/test-only-grafana-password/' .env
+          bash -euo pipefail -c 'set -a; source .env; set +a; test "$GRAFANA_SMTP_FROM_NAME" = "DevOps Lab Grafana"'
           cp .env.public.example .env.public
           cp .env.zabbix.example .env.zabbix
           sed -i 's/REPLACE_WITH_BCRYPT_HASH/test-only-hash-placeholder/' .env.public
@@ -85,6 +86,50 @@ jobs:
 
       - name: Build default application images
         run: docker compose --env-file .env -f docker-compose.yml build
+
+      - name: Start the full local Compose stack
+        run: docker compose up -d
+
+      - name: Wait for application and monitoring endpoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --max-time 1 http://127.0.0.1:8088/health >/dev/null \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:9090/-/ready >/dev/null \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:3000/api/health >/dev/null \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:3001/ >/dev/null \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:9094/-/ready >/dev/null \
+              && curl --fail --silent --max-time 1 http://127.0.0.1:8026/ >/dev/null; then
+              echo "All application and monitoring interfaces are responding."
+              sleep 20
+              ./ops/verify-stack.sh
+              bash ./ops/verify-monitoring.sh
+              exit 0
+            fi
+            echo "Waiting for application and monitoring interfaces (attempt $attempt/45)..."
+            sleep 3
+          done
+          echo "The application and monitoring interfaces did not become ready within the retry window." >&2
+          exit 1
+
+      - name: Verify firing and resolved alert emails in Mailpit
+        run: bash ./ops/verify-alert-delivery.sh
+
+      - name: Verify PostgreSQL backup and isolated restore
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./ops/backup-postgres.sh
+          ./ops/restore-test.sh
+
+      - name: Collect Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Stop CI stack and remove CI-only volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans
 
       - name: Validate Ansible playbook syntax
         shell: bash
