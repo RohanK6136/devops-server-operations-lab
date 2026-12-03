@@ -1,0 +1,57 @@
+name: Publish leadership showcase to Netlify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "netlify.toml"
+      - ".github/workflows/deploy-netlify.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish static showcase
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NETLIFY_SITE_ID: c0093652-5164-46f2-add9-cea5a1d97b28
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+    steps:
+      - name: Check deployment credential
+        id: auth
+        shell: bash
+        run: |
+          if [[ -z "${NETLIFY_AUTH_TOKEN:-}" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Netlify publish skipped::Add the NETLIFY_AUTH_TOKEN repository secret, then run this workflow again."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.auth.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.auth.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publish production site
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          npx --yes netlify-cli@23.11.0 deploy \
+            --prod \
+            --dir web \
+            --site "$NETLIFY_SITE_ID" \
+            --auth "$NETLIFY_AUTH_TOKEN"
+
+      - name: Explain skipped publish
+        if: steps.auth.outputs.configured != 'true'
+        run: echo "No site files were uploaded. Configure NETLIFY_AUTH_TOKEN and rerun this workflow."

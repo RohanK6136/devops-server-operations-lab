@@ -10,6 +10,7 @@ It provides a guided walkthrough of the Docker Compose service lab, the Docker D
 
 - [Presenter walkthrough](docs/LEADERSHIP-DEMO.md)
 - [Kubernetes metrics and centralized logging notes](docs/KUBERNETES-OBSERVABILITY.md)
+- [Netlify publishing setup](docs/NETLIFY-DEPLOYMENT.md)
 - [Local monitoring setup](docs/MONITORING-SETUP.md)
 - [Incident runbook](docs/INCIDENT-RUNBOOK.md)
 
