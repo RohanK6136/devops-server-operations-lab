@@ -43,6 +43,38 @@ jobs:
           docker compose --env-file .env --env-file .env.public -f docker-compose.yml -f docker-compose.public.yml --profile public config --quiet
           docker compose --env-file .env.zabbix -f docker-compose.zabbix.yml config --quiet
 
+      - name: Validate Prometheus configuration and alert rules
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 \
+            check rules /etc/prometheus/alerts.yml
+
+      - name: Validate Grafana dashboard JSON
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          dashboards = sorted(Path("monitoring/grafana/dashboards").glob("*.json"))
+          if not dashboards:
+              raise SystemExit("No Grafana dashboard JSON files were found.")
+
+          for dashboard in dashboards:
+              with dashboard.open(encoding="utf-8") as handle:
+                  payload = json.load(handle)
+              if not isinstance(payload, dict):
+                  raise SystemExit(f"{dashboard} must contain a JSON object.")
+              print(f"PASS {dashboard}")
+          PY
+
       - name: Build default application images
         run: docker compose --env-file .env -f docker-compose.yml build
 

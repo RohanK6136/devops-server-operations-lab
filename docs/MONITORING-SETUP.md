@@ -44,6 +44,24 @@ probe_success
 
 A value of 1 indicates the most recent probe succeeded; 0 indicates a failed probe. The alert rules include PublicProbeFailed with a short pending period so a brief network blip does not page immediately.
 
+## Verify the local monitoring stack
+
+After the Compose services are running, execute:
+
+~~~bash
+./ops/verify-monitoring.sh
+~~~
+
+The script checks the Prometheus readiness endpoint, Grafana health API and Uptime Kuma web interface. It then queries the Prometheus HTTP API and confirms that the expected scrape jobs are present and UP, and that all five configured internal Blackbox HTTP probes report success.
+
+The script uses the default loopback ports from the Compose file (Prometheus 9090, Grafana 3000 and Uptime Kuma 3001). For a different local port or address, override the corresponding environment variable. For example:
+
+~~~bash
+PROMETHEUS_PORT=19090 GRAFANA_PORT=13000 UPTIME_KUMA_PORT=13001 ./ops/verify-monitoring.sh
+~~~
+
+A passing script confirms service reachability and current Prometheus probe results; it does not prove that Uptime Kuma monitors or notification destinations have been configured. Complete the Uptime Kuma monitor setup and DOWN/recovery notification drill described above.
+
 ## Grafana alerts and notifications
 
 Prometheus alert rules cover missing scrape targets, HTTP probe failures, host CPU/memory/filesystem pressure and PostgreSQL exporter connectivity.
