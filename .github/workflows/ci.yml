@@ -35,6 +35,7 @@ jobs:
           cp .env.example .env
           sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-postgres-password/' .env
           sed -i 's/REPLACE_WITH_A_DIFFERENT_LONG_RANDOM_PASSWORD/test-only-grafana-password/' .env
+          bash -euo pipefail -c 'set -a; source .env; set +a; test "$GRAFANA_SMTP_FROM_NAME" = "DevOps Lab Grafana"'
           cp .env.public.example .env.public
           cp .env.zabbix.example .env.zabbix
           sed -i 's/REPLACE_WITH_BCRYPT_HASH/test-only-hash-placeholder/' .env.public
