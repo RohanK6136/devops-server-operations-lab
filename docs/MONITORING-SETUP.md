@@ -51,7 +51,7 @@ A value of 1 indicates the most recent probe succeeded; 0 indicates a failed pro
 After the Compose services are running, execute:
 
 ~~~bash
-./ops/verify-monitoring.sh
+bash ./ops/verify-monitoring.sh
 ~~~
 
 The script checks Prometheus readiness, Grafana health, the Uptime Kuma UI, Alertmanager readiness and the Mailpit inbox. It then queries the Prometheus HTTP API and confirms that the expected scrape jobs are present and UP, and that all five configured internal Blackbox HTTP probes report success.
@@ -71,7 +71,7 @@ Prometheus evaluates the alert rules in monitoring/prometheus/alerts.yml and sen
 To test the route without stopping an application or contacting an external mailbox, run:
 
 ~~~bash
-./ops/send-test-alert.sh
+bash ./ops/send-test-alert.sh
 ~~~
 
 Open the Mailpit inbox and confirm that DevOpsLabNotificationTest arrives as a firing notification. The test alert has a two-minute end time; after it resolves, confirm that the resolved notification also arrives. The command only submits a synthetic alert to the local Alertmanager API. It does not change application health or send real external email.
