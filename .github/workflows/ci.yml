@@ -103,7 +103,7 @@ jobs:
               echo "All application and monitoring interfaces are responding."
               sleep 20
               ./ops/verify-stack.sh
-              ./ops/verify-monitoring.sh
+              bash ./ops/verify-monitoring.sh
               exit 0
             fi
             echo "Waiting for application and monitoring interfaces (attempt $attempt/45)..."
@@ -113,7 +113,7 @@ jobs:
           exit 1
 
       - name: Verify firing and resolved alert emails in Mailpit
-        run: ./ops/verify-alert-delivery.sh
+        run: bash ./ops/verify-alert-delivery.sh
 
       - name: Verify PostgreSQL backup and isolated restore
         shell: bash
