@@ -1,0 +1,2 @@
+# Change this to the exact name shown by: multipass list
+instance_name = "replace-with-your-existing-instance-name"

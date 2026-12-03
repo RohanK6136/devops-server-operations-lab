@@ -15,18 +15,52 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Test API
         working-directory: api
         run: npm test
-      - name: Validate Compose configuration
+
+      - name: Validate shell scripts
+        run: bash -n ops/*.sh
+
+      - name: Validate Compose configurations
+        shell: bash
         run: |
+          set -Eeuo pipefail
           cp .env.example .env
-          sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-not-for-production/' .env
+          sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-postgres-password/' .env
           sed -i 's/REPLACE_WITH_A_DIFFERENT_LONG_RANDOM_PASSWORD/test-only-grafana-password/' .env
-          docker compose config --quiet
-      - name: Build local service images
-        run: docker compose build
+          cp .env.public.example .env.public
+          cp .env.zabbix.example .env.zabbix
+          sed -i 's/REPLACE_WITH_BCRYPT_HASH/test-only-hash-placeholder/' .env.public
+          sed -i 's/REPLACE_WITH_A_LONG_UNIQUE_PASSWORD/test-only-zabbix-password/' .env.zabbix
+          docker compose --env-file .env -f docker-compose.yml config --quiet
+          docker compose --env-file .env --env-file .env.public -f docker-compose.yml -f docker-compose.public.yml --profile public config --quiet
+          docker compose --env-file .env.zabbix -f docker-compose.zabbix.yml config --quiet
+
+      - name: Build default application images
+        run: docker compose --env-file .env -f docker-compose.yml build
+
+      - name: Validate Ansible playbook syntax
+        shell: bash
+        run: |
+          python3 -m venv /tmp/ansible-venv
+          /tmp/ansible-venv/bin/pip install --disable-pip-version-check ansible-core
+          /tmp/ansible-venv/bin/ansible-playbook -i ansible/inventory.ini.example ansible/site.yml --syntax-check
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+
+      - name: Validate Terraform Multipass module
+        shell: bash
+        run: |
+          terraform -chdir=infra/terraform-multipass fmt -check
+          terraform -chdir=infra/terraform-multipass init -backend=false -input=false
+          terraform -chdir=infra/terraform-multipass validate

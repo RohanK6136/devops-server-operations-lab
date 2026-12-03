@@ -1,0 +1,12 @@
+---
+ssh_port: 22
+
+# Safety defaults: firewall and SSH authentication changes are opt-in.
+enable_ufw: false
+ssh_allowed_cidrs: []
+open_public_http_https: false
+
+harden_ssh: false
+ssh_public_key_verified: false
+
+# Keep unattended upgrades limited to the Ubuntu security origin.

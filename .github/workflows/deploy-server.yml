@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_deploy:
-        description: "Deploy this SRE lab to the configured Docker server"
+        description: "Deploy this DevOps lab to the configured reachable Linux Docker host"
         required: true
         type: boolean
         default: false
@@ -59,7 +59,7 @@ jobs:
           SSH=(ssh -i "$HOME/.ssh/sre_deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10)
           "${SSH[@]}" "$SRE_SERVER_USER@$SRE_SERVER_HOST" "test -d '$DEPLOY_PATH' && test -w '$DEPLOY_PATH' && test -f '$DEPLOY_PATH/.env' && command -v docker >/dev/null && docker compose version"
 
-      - name: Copy application files (preserve server .env and backups)
+      - name: Copy application files (preserve server secrets and backups)
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -68,17 +68,27 @@ jobs:
           rsync -az \
             --exclude='.git/' \
             --exclude='.env' \
+            --exclude='.env.public' \
+            --exclude='.env.zabbix' \
             --exclude='backups/' \
+            --exclude='.terraform/' \
+            --exclude='*.tfstate*' \
             ./ "$SRE_SERVER_USER@$SRE_SERVER_HOST:$DEPLOY_PATH/"
 
       - name: Validate and deploy Docker Compose stack
         shell: bash
         run: |
           set -Eeuo pipefail
-          ssh -i "$HOME/.ssh/sre_deploy_key" \
-            -o IdentitiesOnly=yes \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            "$SRE_SERVER_USER@$SRE_SERVER_HOST" \
-            "cd '$DEPLOY_PATH' && docker compose config --quiet && docker compose up -d --build --remove-orphans && docker compose ps"
+          SSH=(ssh -i "$HOME/.ssh/sre_deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10)
+          "${SSH[@]}" "$SRE_SERVER_USER@$SRE_SERVER_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -Eeuo pipefail
+          cd "$DEPLOY_PATH"
+          if [[ -f .env.public ]]; then
+            docker compose --env-file .env --env-file .env.public -f docker-compose.yml -f docker-compose.public.yml --profile public config --quiet
+            docker compose --env-file .env --env-file .env.public -f docker-compose.yml -f docker-compose.public.yml --profile public up -d --build
+          else
+            docker compose --env-file .env -f docker-compose.yml config --quiet
+            docker compose --env-file .env -f docker-compose.yml up -d --build
+          fi
+          docker compose ps
+          REMOTE

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run DevOps Lab PostgreSQL backup daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+RandomizedDelaySec=5m
+Unit=server-operations-lab-backup.service
+
+[Install]
+WantedBy=timers.target

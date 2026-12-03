@@ -1,37 +1,80 @@
-# Server Operations & SRE Lab
+# DevOps Server Operations Lab
 
-A free/open-source starter lab for application observability, uptime checks, infrastructure metrics, PostgreSQL backups and restore verification, and operational runbooks.
+A practical DevOps/SRE training and deployment repository for a multi-site Docker environment, Linux server operations, monitoring, alerting, recovery and infrastructure automation.
 
-## Leadership demo
+**Leadership showcase:** https://devops-operations-demo.netlify.app/  
+**Implementation guide:** docs/FULL-IMPLEMENTATION-GUIDE.md  
+**Deployment setup:** docs/DEPLOYMENT-SETUP.md
 
-The DevOps-only showcase is published at **https://devops-operations-demo.netlify.app/** (latest revision requires the Netlify publishing workflow to complete).
+## Included
 
-The showcase is built from the **DevOps Lab – Multi-site Docker** task records in the work tracker, plus follow-up validation through 03 Dec 2026. It intentionally excludes unrelated project records. It includes the DO-001 to DO-005 task register, the 25 Nov–02 Dec daily work log, architecture, monitoring/alerting/logging evidence, open investigation and remaining actions.
+- Ubuntu 24.04 / Multipass inventory with Terraform (read-only by default).
+- Three separately served Company, Shop and Admin sample websites.
+- Nginx reverse proxy routes for /company/, /shop/, /admin/ and /api/.
+- Node API, persistent PostgreSQL and health/readiness endpoints.
+- Prometheus, Node Exporter, cAdvisor, PostgreSQL Exporter and Blackbox Exporter.
+- Grafana dashboards, alert rules and optional SMTP configuration.
+- Uptime Kuma with persistent storage and private internal service connectivity.
+- Optional Caddy ingress with automatic HTTPS; Admin path requires Basic Authentication.
+- Ansible Ubuntu baseline for Fail2ban, unattended security updates, optional UFW and opt-in SSH hardening.
+- PostgreSQL backup and isolated restore-verification scripts with daily/weekly systemd timers.
+- Optional Zabbix 8.0 LTS comparison stack in a separate Compose file.
+- GitHub Actions CI and a manual SSH deployment workflow.
 
-- [Leadership presenter walkthrough](docs/LEADERSHIP-DEMO.md)
-- [Kubernetes metrics and centralized logging notes](docs/KUBERNETES-OBSERVABILITY.md)
-- [Netlify publishing setup](docs/NETLIFY-DEPLOYMENT.md)
-- [Local monitoring setup](docs/MONITORING-SETUP.md)
-- [Incident runbook](docs/INCIDENT-RUNBOOK.md)
-- [Capacity planning](docs/CAPACITY-PLANNING.md)
-- [Database backup and restore](docs/DATABASE-BACKUP-RESTORE.md)
+## Quick start on Ubuntu
 
-## Scope
+~~~bash
+git clone https://github.com/RohanK6136/devops-server-operations-lab.git
+cd devops-server-operations-lab
+cp .env.example .env
+chmod 600 .env
+nano .env
+docker compose config --quiet
+docker compose up -d --build
+./ops/verify-stack.sh
+~~~
 
-This repository is a standalone learning and proof-of-concept lab. It is not deployed to the company server and must be reviewed against actual host capacity, network policy, and backup retention requirements before production use.
+Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat.
 
-## Quick start
+Default endpoints are loopback-only:
+- Main dashboard: http://127.0.0.1:8080/
+- Company: http://127.0.0.1:8080/company/
+- Shop: http://127.0.0.1:8080/shop/
+- Admin sample: http://127.0.0.1:8080/admin/
+- Prometheus: http://127.0.0.1:9090/
+- Grafana: http://127.0.0.1:3000/
+- Uptime Kuma: http://127.0.0.1:3001/
 
-1. Copy `.env.example` to `.env` and replace all example credentials with strong local secrets.
-2. Review `docker-compose.yml`, firewall requirements, volume mounts and exposed ports.
-3. Start the lab with `docker compose up -d --build`.
-4. Open the web dashboard and monitoring services only from trusted networks; do not expose Prometheus, Grafana or exporters publicly without authentication and network controls.
-5. Read `docs/MONITORING-SETUP.md` and `docs/DATABASE-BACKUP-RESTORE.md` before using backup scripts.
+## Documentation
 
-## Validation
+- docs/FULL-IMPLEMENTATION-GUIDE.md — full local and public deployment sequence.
+- docs/DEPLOYMENT-SETUP.md — manual GitHub Actions remote-host deployment prerequisites.
+- docs/MONITORING-SETUP.md — Blackbox, Uptime Kuma and alert notifications.
+- docs/ANSIBLE-SECURITY-BASELINE.md — safe SSH/firewall hardening sequence.
+- docs/DATABASE-BACKUP-RESTORE.md — backup, restore test and timer installation.
+- docs/ZABBIX-COMPARISON.md — tools comparison and optional Zabbix test.
+- docs/INCIDENT-RUNBOOK.md — incident triage and recovery.
+- docs/KUBERNETES-OBSERVABILITY.md — Grafana Cloud Kubernetes metrics/logging evidence.
+- docs/IMPLEMENTATION-SIGNOFF.md — demonstration and acceptance checklist.
 
-Run API tests with `cd api && npm test`. Shell scripts can be syntax-checked using `bash -n ops/*.sh`.
+## Deployment boundaries
 
-## Important
+- Netlify hosts the static leadership presentation only. It does not run the Ubuntu VM or the Docker/monitoring services.
+- The private Multipass address 10.97.0.216 is local and cannot be reached from GitHub-hosted runners or arbitrary public clients.
+- Public HTTPS requires a separate Linux host with a public IP, a DNS name you control and reachable TCP 80/443. The optional Caddy overlay is not enabled by default.
+- Public Admin path is protected by Caddy Basic Authentication. The sample Admin page is static training content, not a real authenticated admin application.
+- Grafana, Prometheus, exporters and Uptime Kuma are loopback-only by default.
+- No company production host, external DNS zone, off-host backup destination or live company workload is preconfigured.
+- cAdvisor runs privileged with read-only host mounts; review and reduce its access before company production use.
 
-No company credentials, production data, or real customer information belong in this repository. Use a private production configuration and a separate secret manager for deployment.
+## CI/CD
+
+GitHub Actions validates API tests, shell syntax, Docker Compose configurations, Ansible syntax and Terraform module configuration. The manual deploy workflow requires a reachable Linux Docker host and repository secrets:
+- SRE_SERVER_HOST
+- SRE_SERVER_USER
+- SRE_SERVER_SSH_PRIVATE_KEY
+- SRE_SERVER_KNOWN_HOSTS
+
+Optional repository variable: SRE_SERVER_DEPLOY_PATH (restricted to /opt/server-operations-lab or /srv/server-operations-lab).
+
+The existing private Multipass IP is not suitable for GitHub-hosted runner deployment. Use the local deploy script on the VM or configure a separate reachable Linux host.

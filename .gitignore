@@ -1,6 +1,14 @@
 .env
+.env.public
+.env.zabbix
 backups/*
 !backups/.gitkeep
 *.log
 .DS_Store
 .netlify/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+ansible/inventory.ini

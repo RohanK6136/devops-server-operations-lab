@@ -1,0 +1,11 @@
+[Unit]
+Description=Run DevOps Lab PostgreSQL restore verification weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+Unit=server-operations-lab-restore-test.service
+
+[Install]
+WantedBy=timers.target

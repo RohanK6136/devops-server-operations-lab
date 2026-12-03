@@ -1,0 +1,10 @@
+[Unit]
+Description=DevOps Lab PostgreSQL backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/server-operations-lab
+ExecStart=/opt/server-operations-lab/ops/backup-postgres.sh

@@ -1,0 +1,34 @@
+# Optional public ingress. Merge with docker-compose.yml and use --profile public.
+# Caddy is the only service published on public ports; Grafana/Prometheus/Uptime Kuma
+# remain loopback-only. Set a real domain and a Caddy bcrypt password hash first.
+services:
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME:?Set DOMAIN_NAME in .env.public}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.public}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env.public}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH in .env.public}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks: [app]
+
+volumes:
+  caddy_data:
+  caddy_config:

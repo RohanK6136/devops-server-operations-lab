@@ -1,0 +1,23 @@
+# Optional lifecycle management after reviewing the read-only data source.
+# Copy this file to adopt-existing-instance.tf only when you deliberately want
+# Terraform to manage the already-created VM.
+#
+# First import it:
+#   terraform import multipass_instance.devops_lab <exact-multipass-instance-name>
+#
+# Then run terraform plan. Do NOT apply if Terraform proposes replacement,
+# destruction, or an unreviewed image/network/cloud-init change.
+#
+# resource "multipass_instance" "devops_lab" {
+#   name          = var.instance_name
+#   image         = "24.04"
+#   cpus          = 4
+#   memory        = "6G"
+#   disk          = "40G"
+#   resize_policy = "in_place"
+#   auto_recover  = true
+#
+#   lifecycle {
+#     prevent_destroy = true
+#   }
+# }

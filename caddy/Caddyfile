@@ -1,0 +1,14 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$DOMAIN_NAME} {
+    encode zstd gzip
+
+    @admin path /admin /admin/*
+    basic_auth @admin {
+        {$ADMIN_USERNAME} {$ADMIN_PASSWORD_HASH}
+    }
+
+    reverse_proxy web:80
+}

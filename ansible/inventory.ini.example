@@ -1,0 +1,4 @@
+# Replace the example username and SSH key path with your real Multipass VM SSH details.
+# Refresh the IP using: multipass info <instance-name>
+[devops_lab]
+ubuntu-lab ansible_host=10.97.0.216 ansible_user=REPLACE_WITH_VM_USERNAME ansible_ssh_private_key_file=~/.ssh/id_ed25519 ansible_python_interpreter=/usr/bin/python3

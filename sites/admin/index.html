@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Demo | DevOps Lab</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#20293a;background:#f1f3f7}body{margin:0}.top{background:#202b43;color:white;padding:22px 7vw}.hero{padding:9vh 7vw 5vh;background:#e3e8f1}h1{font-size:clamp(34px,5vw,58px);margin:10px 0}.muted{color:#58677d;max-width:720px;line-height:1.7}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:26px 7vw}.card{background:white;border:1px solid #d8deea;border-radius:14px;padding:20px}.warning{border-left:4px solid #b46b21;background:#fff3e4;padding:12px 15px;border-radius:8px}
+</style>
+</head>
+<body>
+<header class="top"><b>DEVOPS LAB / ADMIN</b></header>
+<main>
+<section class="hero"><small>ADMINISTRATOR DEMO</small><h1>Operations dashboard sample</h1><p class="muted">A separate static Admin example demonstrating an independently deployed site behind the reverse proxy. It does not implement authentication or manage real users or data.</p><div class="warning">Local training use only. The public Caddy ingress protects <code>/admin/</code> with HTTP Basic Authentication; use a unique password hash.</div></section>
+<section class="grid"><article class="card"><h2>Service status</h2><p>Illustrative status cards for the training demo.</p></article><article class="card"><h2>Administration</h2><p>Static placeholder content only; no operational actions are connected.</p></article><article class="card"><h2>Health endpoint</h2><p><a href="/health">Check this site's container health</a>.</p></article></section>
+</main>
+</body>
+</html>

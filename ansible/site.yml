@@ -1,0 +1,166 @@
+---
+- name: Apply the DevOps Lab Ubuntu server baseline
+  hosts: devops_lab
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Confirm this playbook is being used on Ubuntu
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version is version("22.04", ">=")
+        fail_msg: "This baseline is intended for supported Ubuntu LTS hosts."
+
+    - name: Require a known SSH source range before enabling UFW
+      ansible.builtin.assert:
+        that:
+          - ssh_allowed_cidrs | length > 0
+        fail_msg: >-
+          Set ssh_allowed_cidrs to the administrator's actual trusted CIDR(s)
+          before setting enable_ufw=true. No firewall changes were made.
+      when: enable_ufw | bool
+
+    - name: Require verified key access before disabling password SSH
+      ansible.builtin.assert:
+        that:
+          - ssh_public_key_verified | bool
+          - ansible_user is defined
+          - ansible_user != "root"
+        fail_msg: >-
+          Confirm a second SSH session using the intended public key first,
+          then set ssh_public_key_verified=true and harden_ssh=true.
+      when: harden_ssh | bool
+
+  tasks:
+    - name: Install baseline security and operations packages
+      ansible.builtin.apt:
+        name:
+          - ufw
+          - fail2ban
+          - unattended-upgrades
+          - curl
+          - ca-certificates
+          - jq
+          - htop
+          - sysstat
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Configure the Fail2ban SSH jail
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/devops-lab-sshd.local
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [sshd]
+          enabled = true
+          backend = systemd
+          maxretry = 5
+          findtime = 10m
+          bantime = 1h
+      notify: Restart Fail2ban
+
+    - name: Enable and start Fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        enabled: true
+        state: started
+
+    - name: Enable automatic security updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+          APT::Periodic::AutocleanInterval "7";
+
+    - name: Enable the unattended-upgrades timer
+      ansible.builtin.systemd:
+        name: apt-daily-upgrade.timer
+        enabled: true
+        state: started
+
+    - name: Set UFW default incoming policy
+      ansible.builtin.command:
+        argv: ["ufw", "default", "deny", "incoming"]
+      changed_when: false
+      when: enable_ufw | bool
+
+    - name: Set UFW default outgoing policy
+      ansible.builtin.command:
+        argv: ["ufw", "default", "allow", "outgoing"]
+      changed_when: false
+      when: enable_ufw | bool
+
+    - name: Allow SSH only from the configured administrator ranges
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - allow
+          - from
+          - "{{ item }}"
+          - to
+          - any
+          - port
+          - "{{ ssh_port | string }}"
+          - proto
+          - tcp
+      loop: "{{ ssh_allowed_cidrs }}"
+      changed_when: false
+      when: enable_ufw | bool
+
+    - name: Optionally allow public HTTP and HTTPS ingress
+      ansible.builtin.command:
+        argv: ["ufw", "allow", "{{ item }}"]
+      loop:
+        - "80/tcp"
+        - "443/tcp"
+      changed_when: false
+      when:
+        - enable_ufw | bool
+        - open_public_http_https | bool
+
+    - name: Enable UFW after SSH and optional web rules are in place
+      ansible.builtin.command:
+        argv: ["ufw", "--force", "enable"]
+      changed_when: false
+      when: enable_ufw | bool
+
+    - name: Install opt-in SSH hardening drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/60-devops-lab-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          PermitRootLogin no
+          PubkeyAuthentication yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          X11Forwarding no
+          AllowTcpForwarding yes
+      when: harden_ssh | bool
+      notify: Reload SSH
+
+    - name: Validate sshd configuration before any reload
+      ansible.builtin.command:
+        argv: ["/usr/sbin/sshd", "-t"]
+      changed_when: false
+      when: harden_ssh | bool
+
+  handlers:
+    - name: Restart Fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
+
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
