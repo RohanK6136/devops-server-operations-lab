@@ -12,8 +12,8 @@ A practical DevOps/SRE training and deployment repository for a multi-site Docke
 - Three separately served Company, Shop and Admin sample websites.
 - Nginx reverse proxy routes for /company/, /shop/, /admin/ and /api/.
 - Node API, persistent PostgreSQL and health/readiness endpoints.
-- Prometheus, Node Exporter, cAdvisor, PostgreSQL Exporter and Blackbox Exporter.
-- Grafana dashboards, alert rules and optional SMTP configuration.
+- Prometheus, Alertmanager, Node Exporter, cAdvisor, PostgreSQL Exporter and Blackbox Exporter.
+- Grafana dashboards and Prometheus alert rules routed through Alertmanager to a local Mailpit test inbox; optional Grafana SMTP remains separately configurable.
 - Uptime Kuma with persistent storage and private internal service connectivity.
 - Optional Caddy ingress with automatic HTTPS; Admin path requires Basic Authentication.
 - Ansible Ubuntu baseline for Fail2ban, unattended security updates, optional UFW and opt-in SSH hardening.
@@ -34,7 +34,7 @@ docker compose up -d --build
 ./ops/verify-stack.sh
 ~~~
 
-Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat.
+Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat. Prometheus alerts are routed to the local Mailpit inbox by default; this is a test receiver, not an external email service.
 
 Default endpoints are loopback-only:
 - Main dashboard: http://127.0.0.1:8088/
@@ -44,6 +44,8 @@ Default endpoints are loopback-only:
 - Prometheus: http://127.0.0.1:9090/
 - Grafana: http://127.0.0.1:3000/
 - Uptime Kuma: http://127.0.0.1:3001/
+- Alertmanager: http://127.0.0.1:9094/
+- Mailpit test inbox: http://127.0.0.1:8026/
 
 ## Documentation
 
