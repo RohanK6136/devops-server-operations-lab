@@ -162,11 +162,47 @@ services:
       - node-exporter
       - cadvisor
       - postgres-exporter
+      - alertmanager
     restart: unless-stopped
     mem_limit: 768m
     cpus: 0.50
     logging: *default-logging
     networks: [monitoring, app]
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+      MP_DISABLE_VERSION_CHECK: "true"
+    volumes:
+      - mailpit_data:/data
+    expose: ["1025"]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.10
+    logging: *default-logging
+    networks: [monitoring]
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.0
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9094}:9093"
+    depends_on:
+      - mailpit
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.10
+    logging: *default-logging
+    networks: [monitoring]
 
   grafana:
     image: grafana/grafana:12.2.0
@@ -265,6 +301,8 @@ volumes:
   postgres_data:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
+  mailpit_data:
 
 networks:
   app:

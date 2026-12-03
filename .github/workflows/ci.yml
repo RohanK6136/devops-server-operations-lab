@@ -56,6 +56,14 @@ jobs:
             prom/prometheus:v3.5.0 \
             check rules /etc/prometheus/alerts.yml
 
+      - name: Validate Alertmanager configuration
+        shell: bash
+        run: |
+          docker run --rm --entrypoint /bin/amtool \
+            -v "$GITHUB_WORKSPACE/monitoring/alertmanager:/etc/alertmanager:ro" \
+            prom/alertmanager:v0.35.0 \
+            check-config /etc/alertmanager/alertmanager.yml
+
       - name: Validate Grafana dashboard JSON
         shell: bash
         run: |

@@ -12,8 +12,8 @@ A practical DevOps/SRE training and deployment repository for a multi-site Docke
 - Three separately served Company, Shop and Admin sample websites.
 - Nginx reverse proxy routes for /company/, /shop/, /admin/ and /api/.
 - Node API, persistent PostgreSQL and health/readiness endpoints.
-- Prometheus, Node Exporter, cAdvisor, PostgreSQL Exporter and Blackbox Exporter.
-- Grafana dashboards, alert rules and optional SMTP configuration.
+- Prometheus, Alertmanager, Node Exporter, cAdvisor, PostgreSQL Exporter and Blackbox Exporter.
+- Grafana dashboards and Prometheus alert rules routed through Alertmanager to a local Mailpit test inbox; optional Grafana SMTP remains separately configurable.
 - Uptime Kuma with persistent storage and private internal service connectivity.
 - Optional Caddy ingress with automatic HTTPS; Admin path requires Basic Authentication.
 - Ansible Ubuntu baseline for Fail2ban, unattended security updates, optional UFW and opt-in SSH hardening.
@@ -32,9 +32,10 @@ nano .env
 docker compose config --quiet
 docker compose up -d --build
 ./ops/verify-stack.sh
+./ops/verify-monitoring.sh
 ~~~
 
-Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat.
+Set unique strong PostgreSQL and Grafana credentials in .env before starting. Never commit .env or share it in chat. Prometheus alerts are routed to the local Mailpit inbox by default; this is a test receiver, not an external email service.
 
 Default endpoints are loopback-only:
 - Main dashboard: http://127.0.0.1:8088/
@@ -44,6 +45,8 @@ Default endpoints are loopback-only:
 - Prometheus: http://127.0.0.1:9090/
 - Grafana: http://127.0.0.1:3000/
 - Uptime Kuma: http://127.0.0.1:3001/
+- Alertmanager: http://127.0.0.1:9094/
+- Mailpit test inbox: http://127.0.0.1:8026/
 
 ## Documentation
 
@@ -63,7 +66,7 @@ Default endpoints are loopback-only:
 - The private Multipass address 10.97.0.216 is local and cannot be reached from GitHub-hosted runners or arbitrary public clients.
 - Public HTTPS requires a separate Linux host with a public IP, a DNS name you control and reachable TCP 80/443. The optional Caddy overlay is not enabled by default.
 - Public Admin path is protected by Caddy Basic Authentication. The sample Admin page is static training content, not a real authenticated admin application.
-- Grafana, Prometheus, exporters and Uptime Kuma are loopback-only by default.
+- Grafana, Prometheus, Alertmanager, Mailpit, exporters and Uptime Kuma are loopback-only by default.
 - No company production host, external DNS zone, off-host backup destination or live company workload is preconfigured.
 - cAdvisor runs privileged with read-only host mounts; review and reduce its access before company production use.
 

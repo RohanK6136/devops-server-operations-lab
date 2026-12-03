@@ -13,11 +13,13 @@ Use this checklist to show that the project is working end to end, not merely th
 
 ## 2. Monitoring and alerting
 
-- [ ] Show Prometheus Targets: API, host, cAdvisor, PostgreSQL exporter and Blackbox targets are UP.
+- [ ] Run ops/verify-monitoring.sh and confirm Prometheus, Grafana, Uptime Kuma, Alertmanager and Mailpit respond; all expected Prometheus targets and five Blackbox probes pass.
+- [ ] Show Prometheus Targets: API, host, cAdvisor, PostgreSQL exporter, Alertmanager and Blackbox targets are UP.
 - [ ] Run PromQL for host CPU/memory/filesystem, container CPU/memory and probe_success.
 - [ ] Open the Grafana Server Operations Overview and Kubernetes Baseline dashboards.
 - [ ] Open Grafana Explore and query a real Loki stream from the Kubernetes environment.
-- [ ] Show the Grafana contact point and notification policy; send a test notification.
+- [ ] Show a Prometheus alert routed through Alertmanager and confirm the firing/resolved test messages in the local Mailpit inbox.
+- [ ] Show the Grafana-managed contact point and notification policy separately; send a test notification through its approved route.
 - [ ] Show Uptime Kuma monitors for Company, Shop, Admin and API; test the alert notification.
 - [ ] Stop one non-production sample site, observe the DOWN alert, restart it and verify recovery.
 

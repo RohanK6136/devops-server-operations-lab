@@ -8,10 +8,14 @@ set -Eeuo pipefail
 PROMETHEUS_URL="${PROMETHEUS_URL:-http://127.0.0.1:${PROMETHEUS_PORT:-9090}}"
 GRAFANA_URL="${GRAFANA_URL:-http://127.0.0.1:${GRAFANA_PORT:-3000}}"
 UPTIME_KUMA_URL="${UPTIME_KUMA_URL:-http://127.0.0.1:${UPTIME_KUMA_PORT:-3001}}"
+ALERTMANAGER_URL="${ALERTMANAGER_URL:-http://127.0.0.1:${ALERTMANAGER_PORT:-9094}}"
+MAILPIT_URL="${MAILPIT_URL:-http://127.0.0.1:${MAILPIT_PORT:-8026}}"
 
 PROMETHEUS_URL="${PROMETHEUS_URL%/}"
 GRAFANA_URL="${GRAFANA_URL%/}"
 UPTIME_KUMA_URL="${UPTIME_KUMA_URL%/}"
+ALERTMANAGER_URL="${ALERTMANAGER_URL%/}"
+MAILPIT_URL="${MAILPIT_URL%/}"
 
 for dependency in curl python3; do
   if ! command -v "$dependency" >/dev/null 2>&1; then
@@ -41,6 +45,8 @@ check_http() {
 check_http "Prometheus readiness" "$PROMETHEUS_URL/-/ready"
 check_http "Grafana health" "$GRAFANA_URL/api/health"
 check_http "Uptime Kuma UI" "$UPTIME_KUMA_URL/"
+check_http "Alertmanager readiness" "$ALERTMANAGER_URL/-/ready"
+check_http "Mailpit inbox" "$MAILPIT_URL/"
 
 if curl --silent --show-error --fail --max-time 8 \
   "$PROMETHEUS_URL/-/ready" >/dev/null 2>&1; then
@@ -61,6 +67,7 @@ expected_jobs = {
     "host",
     "containers",
     "blackbox-web",
+    "alertmanager",
 }
 expected_probes = {
     "http://web/health",

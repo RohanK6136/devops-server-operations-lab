@@ -1,0 +1,19 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "mailpit:1025"
+  smtp_from: "alertmanager@devops-lab.local"
+  smtp_hello: "devops-lab.local"
+  smtp_require_tls: false
+
+route:
+  receiver: local-mailpit
+  group_by: ["alertname", "job", "instance"]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: local-mailpit
+    email_configs:
+      - to: "devops-lab@localhost"
+        send_resolved: true
