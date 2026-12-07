@@ -28,6 +28,9 @@ jobs:
       - name: Validate shell scripts
         run: bash -n ops/*.sh tests/*.sh
 
+      - name: Test PostgreSQL backup verification guards
+        run: bash tests/test-backup-postgres.sh
+
       - name: Test PostgreSQL restore verification guards
         run: bash tests/test-restore-postgres.sh
 
