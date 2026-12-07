@@ -18,7 +18,7 @@ BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/backups}"
 if [[ -n "${1:-}" ]]; then
   BACKUP_FILE="$1"
 else
-  BACKUP_FILE="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "${POSTGRES_DB}_*.dump" -printf '%T@ %p\\n' | sort -nr | sed -n '1s/^[^ ]* //p')"
+  BACKUP_FILE="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "${POSTGRES_DB}_*.dump" -printf '%T@ %p\n' | sort -nr | sed -n '1s/^[^ ]* //p')"
 fi
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
   echo "ERROR: no backup file found. Run ops/backup-postgres.sh first." >&2
@@ -54,7 +54,7 @@ cat "$BACKUP_FILE" | docker compose exec -T postgres pg_restore \
   --dbname "$RESTORE_DB" \
   --no-owner --no-acl --exit-on-error -
 
-TABLE_COUNT="$(docker compose exec -T postgres psql -At --username "$POSTGRES_USER" --dbname "$RESTORE_DB" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';" | tr -d '\\r')"
+TABLE_COUNT="$(docker compose exec -T postgres psql -At --username "$POSTGRES_USER" --dbname "$RESTORE_DB" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';" | tr -d '\r')"
 if [[ ! "$TABLE_COUNT" =~ ^[0-9]+$ ]]; then
   echo "ERROR: restore verification returned an invalid public table count: ${TABLE_COUNT:-<empty>}" >&2
   exit 1
@@ -64,5 +64,5 @@ if [[ "$TABLE_COUNT" -eq 0 ]]; then
   exit 1
 fi
 
-printf 'Restore verification passed. Temporary database: %s; public tables restored: %s\\n' "$RESTORE_DB" "$TABLE_COUNT"
-printf 'The temporary verification database will now be dropped. The source database was not modified.\\n'
+printf 'Restore verification passed. Temporary database: %s; public tables restored: %s\n' "$RESTORE_DB" "$TABLE_COUNT"
+printf 'The temporary verification database will now be dropped. The source database was not modified.\n'
