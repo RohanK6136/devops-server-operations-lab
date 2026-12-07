@@ -5,6 +5,8 @@
 - PostgreSQL stores live data in the named Docker volume postgres_data.
 - A container image, restart policy or Docker volume is not a backup.
 - ops/backup-postgres.sh writes a PostgreSQL custom-format dump to the host backups/ folder, validates its archive listing, calculates SHA-256 and applies the configured retention period.
+- New backup files and checksum sidecars are created with owner-only permissions (umask 077 / mode 0600). Checksum files are written to a temporary path and then renamed into place.
+- Backup names include a process-specific suffix to avoid filename collisions between runs in the same second. BACKUP_RETENTION_DAYS must be a positive whole number.
 - ops/restore-test.sh validates the checksum, restores the dump into a new temporary database, requires at least one public base table, and drops only that temporary verification database. It does not overwrite the live database.
 - A restore verification is reported as failed if the archive restores zero public base tables, returns an invalid table count, or the temporary verification database cannot be removed.
 - Keep at least one encrypted copy off-host. A backup on the same disk does not protect against disk or server loss.
@@ -38,15 +40,16 @@ Both the dump and its .sha256 sidecar must exist. The restore-test script refuse
 
 The script creates a uniquely named temporary database, restores into it, checks the number of public base tables, and removes that temporary database. The live database is not modified. A zero-table restore is rejected so an empty archive cannot be reported as a successful recovery test.
 
-## Automated guard tests
+## Automated backup and restore guard tests
 
 The repository CI runs:
 
 ~~~bash
+bash tests/test-backup-postgres.sh
 bash tests/test-restore-postgres.sh
 ~~~
 
-These tests use a mocked Docker CLI and temporary fixture files. They cover a successful restore with public tables, rejection of zero-table and invalid-count restores, and failure to clean up the temporary database. They do not connect to or modify a real PostgreSQL instance.
+These tests use a mocked Docker CLI and temporary fixture files. Backup tests cover restrictive file permissions, checksum verification in a path containing spaces, unique filenames, invalid retention settings and cleanup of partial files after archive validation fails. Restore tests cover a successful restore with public tables, default backup discovery, rejection of zero-table and invalid-count restores, and failure to clean up the temporary database. They do not connect to or modify a real PostgreSQL instance.
 
 ## Schedule backups and restore verification
 
