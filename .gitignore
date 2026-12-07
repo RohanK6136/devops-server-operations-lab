@@ -1,6 +1,7 @@
 .env
 .env.public
 .env.zabbix
+.env.v2
 backups/*
 !backups/.gitkeep
 *.log

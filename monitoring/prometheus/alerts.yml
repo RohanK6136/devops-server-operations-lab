@@ -38,7 +38,7 @@ groups:
           description: "Available memory is low. Check container working sets, memory limits, swapping and OOM events."
 
       - alert: HostDiskPressure
-        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint!~"/var/lib/docker/.+"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint!~"/var/lib/docker/.+"}) * 100 > 85
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint!~"/usr/src/linux-headers-.*|/var/lib/docker/.+"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint!~"/usr/src/linux-headers-.*|/var/lib/docker/.+"}) * 100 > 85
         for: 10m
         labels:
           severity: warning
