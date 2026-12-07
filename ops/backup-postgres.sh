@@ -3,6 +3,9 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+# Database dumps contain application data; restrict newly created files by default.
+umask 077
+
 if [[ ! -f .env ]]; then
   echo "ERROR: .env is missing. Copy .env.example to .env and set database credentials." >&2
   exit 1
@@ -16,11 +19,17 @@ set +a
 : "${POSTGRES_DB:?POSTGRES_DB is required in .env}"
 BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/backups}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
+if [[ ! "$RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERROR: BACKUP_RETENTION_DAYS must be a positive whole number; received: $RETENTION_DAYS" >&2
+  exit 1
+fi
+
 mkdir -p "$BACKUP_DIR"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)_$$"
 BACKUP_FILE="$BACKUP_DIR/${POSTGRES_DB}_${STAMP}.dump"
 TMP_FILE="$BACKUP_FILE.tmp"
-trap 'rm -f "$TMP_FILE"' EXIT
+CHECKSUM_TMP="$BACKUP_FILE.sha256.tmp"
+trap 'rm -f "$TMP_FILE" "$CHECKSUM_TMP"' EXIT
 
 # A custom-format dump is compressed by pg_dump and can be selectively restored.
 docker compose exec -T postgres pg_dump \
@@ -37,7 +46,13 @@ fi
 
 docker compose exec -T postgres pg_restore --list < "$TMP_FILE" >/dev/null
 mv "$TMP_FILE" "$BACKUP_FILE"
-sha256sum "$BACKUP_FILE" > "$BACKUP_FILE.sha256"
+# Generate the checksum relative to the backup directory so paths containing
+# spaces and relative BACKUP_DIR values can be verified from that directory.
+(
+  cd "$(dirname "$BACKUP_FILE")"
+  sha256sum "$(basename "$BACKUP_FILE")" > "$(basename "$CHECKSUM_TMP")"
+)
+mv "$CHECKSUM_TMP" "$BACKUP_FILE.sha256"
 
 find "$BACKUP_DIR" -type f -name "${POSTGRES_DB}_*.dump" -mtime "+$RETENTION_DAYS" -print -delete
 find "$BACKUP_DIR" -type f -name "${POSTGRES_DB}_*.dump.sha256" -mtime "+$RETENTION_DAYS" -print -delete
