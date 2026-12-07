@@ -48,9 +48,14 @@ Default endpoints are loopback-only:
 - Alertmanager: http://127.0.0.1:9094/
 - Mailpit test inbox: http://127.0.0.1:8026/
 
+## Optional isolated V2 profile
+
+For a second local copy that can run alongside the original lab, use the project-scoped V2 Compose profile in [docs/V2-LOCAL-STACK.md](docs/V2-LOCAL-STACK.md). It uses a separate .env.v2 file, loopback port overrides and its own Compose networks/volumes.
+
 ## Documentation
 
 - docs/FULL-IMPLEMENTATION-GUIDE.md — full local and public deployment sequence.
+- docs/V2-LOCAL-STACK.md — isolated V2 Compose profile, ports, WSL filesystem filters and validation.
 - docs/DEPLOYMENT-SETUP.md — manual GitHub Actions remote-host deployment prerequisites.
 - docs/MONITORING-SETUP.md — Blackbox, Uptime Kuma and alert notifications.
 - docs/ANSIBLE-SECURITY-BASELINE.md — safe SSH/firewall hardening sequence.
