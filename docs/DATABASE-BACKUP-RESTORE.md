@@ -51,6 +51,8 @@ bash tests/test-restore-postgres.sh
 
 These tests use a mocked Docker CLI and temporary fixture files. Backup tests cover restrictive file permissions, checksum verification in a path containing spaces, unique filenames, invalid retention settings and cleanup of partial files after archive validation fails. Restore tests cover a successful restore with public tables, default backup discovery, rejection of zero-table and invalid-count restores, and failure to clean up the temporary database. They do not connect to or modify a real PostgreSQL instance.
 
+The GitHub Actions workflow also runs a disposable full-Compose integration job. It creates a real PostgreSQL custom-format dump from the CI database, restores it into an isolated temporary database, validates restored public tables, and then removes the CI stack and its volumes. This runtime check complements the mocked guard tests; it does not use developer or production database volumes.
+
 ## Schedule backups and restore verification
 
 The repository includes systemd service/timer units:
