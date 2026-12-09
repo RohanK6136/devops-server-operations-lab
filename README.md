@@ -21,7 +21,7 @@ A practical DevOps/SRE training and deployment repository for a multi-site Docke
 - Optional Zabbix 8.0 LTS comparison stack in a separate Compose file.
 - GitHub Actions CI and a manual SSH deployment workflow.
 
-## Quick start on Ubuntu
+## Quick start on native Linux
 
 ~~~bash
 git clone https://github.com/RohanK6136/devops-server-operations-lab.git
@@ -47,6 +47,19 @@ Default endpoints are loopback-only:
 - Uptime Kuma: http://127.0.0.1:3001/
 - Alertmanager: http://127.0.0.1:9094/
 - Mailpit test inbox: http://127.0.0.1:8026/
+
+## Quick start on Docker Desktop + WSL2
+
+From Ubuntu WSL, start the main project without the native-Linux cAdvisor profile, then launch cAdvisor through Windows PowerShell:
+
+~~~bash
+docker compose config --quiet
+docker compose up -d --build
+PS_SCRIPT=$(wslpath -w "$PWD/ops/start-cadvisor-docker-desktop.ps1")
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_SCRIPT" -ProjectName server-operations-lab
+~~~
+
+For the separate V2 project using `.env.v2`, follow [docs/V2-LOCAL-STACK.md](docs/V2-LOCAL-STACK.md).
 
 ## Optional isolated V2 profile
 
