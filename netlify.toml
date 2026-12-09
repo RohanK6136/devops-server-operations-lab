@@ -1,11 +1,15 @@
-# Netlify publishes the static leadership showcase from the web/ directory.
 [build]
-  base = "web"
-  publish = "."
+  publish = "web"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/overview"
+  to = "/.netlify/functions/live-overview"
+  status = 200
 
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()
