@@ -169,7 +169,7 @@
       "id": 4
     },
     {
-      "id": 10,
+      "id": 5,
       "type": "stat",
       "title": "V2 containers reporting",
       "description": "Number of named V2 containers currently exposing cAdvisor working-set metrics.",
@@ -197,7 +197,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 6,
       "type": "stat",
       "title": "Prometheus memory limit used",
       "description": "Prometheus container working-set memory as a percentage of its configured Docker memory limit. Warning at 80%; critical at 90%.",
@@ -357,7 +357,7 @@
       "id": 10
     },
     {
-      "id": 12,
+      "id": 11,
       "type": "timeseries",
       "title": "Container network receive",
       "description": "Per-container network receive throughput, summed across interfaces.",
@@ -387,7 +387,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "type": "timeseries",
       "title": "Container network transmit",
       "description": "Per-container network transmit throughput, summed across interfaces.",
@@ -417,7 +417,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "type": "timeseries",
       "title": "Container disk read throughput",
       "description": "Per-container filesystem read throughput from cAdvisor disk I/O counters.",
@@ -447,7 +447,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "type": "timeseries",
       "title": "Container disk write throughput",
       "description": "Per-container filesystem write throughput from cAdvisor disk I/O counters.",
@@ -477,7 +477,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "type": "timeseries",
       "title": "Prometheus container memory limit usage",
       "description": "Trend of Prometheus container working-set memory as a percentage of its Docker memory limit. Sustained values above 80% trigger a warning; above 90% trigger critical.",
