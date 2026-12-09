@@ -9,6 +9,7 @@ FAKE_BIN="$TMP_DIR/bin"
 BACKUP_DIR="$PROJECT_DIR/backups with spaces"
 mkdir -p "$PROJECT_DIR/ops" "$FAKE_BIN" "$BACKUP_DIR"
 cp "$ROOT_DIR/ops/backup-postgres.sh" "$PROJECT_DIR/ops/backup-postgres.sh"
+cp "$ROOT_DIR/ops/write-backup-metrics.sh" "$PROJECT_DIR/ops/write-backup-metrics.sh"
 cat > "$PROJECT_DIR/.env" <<'ENV'
 POSTGRES_DB=backup_test_db
 POSTGRES_USER=backup_test_user
@@ -27,7 +28,7 @@ case "$*" in
   *) echo "Unexpected mocked docker command: $*" >&2; exit 99 ;;
 esac
 DOCKER
-chmod +x "$FAKE_BIN/docker" "$PROJECT_DIR/ops/backup-postgres.sh"
+chmod +x "$FAKE_BIN/docker" "$PROJECT_DIR/ops/backup-postgres.sh" "$PROJECT_DIR/ops/write-backup-metrics.sh"
 
 run_backup() {
   local expected_status="$1" retention="${2:-14}" restore_list_fail="${3:-0}"
@@ -56,7 +57,59 @@ first_dump="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dum
 [[ "$(stat -c '%a' "$first_dump")" == "600" ]]
 [[ "$(stat -c '%a' "$first_dump.sha256")" == "600" ]]
 (cd "$BACKUP_DIR" && sha256sum --check "$(basename "$first_dump").sha256") >/dev/null
-printf 'PASS backup and checksum created with mode 600; checksum verifies in a path containing spaces\n'
+METRICS_FILE="$PROJECT_DIR/monitoring/node-exporter/textfile/postgres_backup.prom"
+grep -q '^server_operations_postgres_backup_last_status 1
+run_backup 0 14 >/dev/null
+DUMP_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+[[ "$DUMP_COUNT" == "2" ]]
+printf 'PASS repeated backups use distinct filenames\n'
+
+invalid_output="$(run_backup 1 0)"
+grep -q 'BACKUP_RETENTION_DAYS must be a positive whole number' <<< "$invalid_output"
+printf 'PASS invalid retention value is rejected\n'
+
+before_count="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+failed_output="$(run_backup 1 14 1)"
+after_count="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+[[ "$before_count" == "$after_count" ]]
+if find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.tmp' | grep -q .; then
+  echo 'FAIL temporary backup files were left behind after archive validation failure' >&2
+  exit 1
+fi
+printf 'PASS failed archive validation leaves no partial backup files\n'
+grep -q '^server_operations_postgres_backup_last_status 0
+printf '\nAll PostgreSQL backup guard tests passed.\n'
+ "$METRICS_FILE"
+grep -q "^server_operations_postgres_backup_last_size_bytes $(stat -c '%s' "$first_dump")$" "$METRICS_FILE"
+printf 'PASS backup and checksum created with mode 600; checksum verifies and success metrics are published\n'
+
+run_backup 0 14 >/dev/null
+DUMP_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+[[ "$DUMP_COUNT" == "2" ]]
+printf 'PASS repeated backups use distinct filenames\n'
+
+invalid_output="$(run_backup 1 0)"
+grep -q 'BACKUP_RETENTION_DAYS must be a positive whole number' <<< "$invalid_output"
+printf 'PASS invalid retention value is rejected\n'
+
+before_count="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+failed_output="$(run_backup 1 14 1)"
+after_count="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
+[[ "$before_count" == "$after_count" ]]
+if find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.tmp' | grep -q .; then
+  echo 'FAIL temporary backup files were left behind after archive validation failure' >&2
+  exit 1
+fi
+printf 'PASS failed archive validation leaves no partial backup files\n'
+
+printf '\nAll PostgreSQL backup guard tests passed.\n'
+ "$METRICS_FILE"
+printf 'PASS failed backup attempt is reflected in metrics without erasing the prior successful backup\n'
+
+printf '\nAll PostgreSQL backup guard tests passed.\n'
+ "$METRICS_FILE"
+grep -q "^server_operations_postgres_backup_last_size_bytes $(stat -c '%s' "$first_dump")$" "$METRICS_FILE"
+printf 'PASS backup and checksum created with mode 600; checksum verifies and success metrics are published\n'
 
 run_backup 0 14 >/dev/null
 DUMP_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'backup_test_db_*.dump' | wc -l | tr -d ' ')"
