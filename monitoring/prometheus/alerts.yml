@@ -54,3 +54,38 @@ groups:
         annotations:
           summary: "PostgreSQL exporter cannot query the database"
           description: "Check PostgreSQL health, credentials, connection limits and exporter logs."
+
+      - record: server_operations:prometheus_container_memory_limit_percent
+        expr: |
+          100 *
+          max by (name) (
+            container_memory_working_set_bytes{
+              job="containers",
+              name="server-operations-lab-v2-prometheus-1"
+            }
+          )
+          /
+          max by (name) (
+            container_spec_memory_limit_bytes{
+              job="containers",
+              name="server-operations-lab-v2-prometheus-1"
+            }
+          )
+
+      - alert: PrometheusContainerMemoryWarning
+        expr: server_operations:prometheus_container_memory_limit_percent > 80 and server_operations:prometheus_container_memory_limit_percent <= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus container memory usage is above 80% of its limit"
+          description: "Prometheus container memory usage has remained above 80% of its configured Docker memory limit for five minutes. Current usage: {{ $value }}%."
+
+      - alert: PrometheusContainerMemoryCritical
+        expr: server_operations:prometheus_container_memory_limit_percent > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus container memory usage is above 90% of its limit"
+          description: "Prometheus container memory usage has remained above 90% of its configured Docker memory limit for two minutes. Current usage: {{ $value }}%. Investigate retention, scrape volume and active time series."
