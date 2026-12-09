@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -28,21 +28,22 @@ case "$*" in
   *"pg_restore --list"*) exit 0 ;;
   *" createdb "*) exit 0 ;;
   *" pg_restore "*) cat >/dev/null; exit 0 ;;
-  *" psql "*) printf '%s\n' "${FAKE_TABLE_COUNT:-2}"; exit 0 ;;
+  *" psql "*) printf '%s\n' "$FAKE_TABLE_COUNT"; exit 0 ;;
   *" dropdb "*)
-    if [[ "${FAKE_DROP_FAIL:-0}" == "1" ]]; then exit 9; fi
+    if [[ "$FAKE_DROP_FAIL" == "1" ]]; then exit 9; fi
     exit 0
     ;;
   *) echo "Unexpected mocked docker command: $*" >&2; exit 99 ;;
 esac
 DOCKER
-chmod +x "$FAKE_BIN/docker" "$PROJECT_DIR/ops/restore-test.sh" "$PROJECT_DIR/ops/write-backup-metrics.sh"
+chmod +x "$FAKE_BIN/docker" "$PROJECT_DIR/ops/restore-test.sh"
 
+METRICS_FILE="$PROJECT_DIR/monitoring/node-exporter/textfile/postgres_backup.prom"
 run_restore() {
   local expected_status="$1"
   local table_count="$2"
-  local drop_fail="${3:-0}"
-  local use_default_backup="${4:-false}"
+  local drop_fail="$3"
+  local use_default_backup="$4"
   local output status=0
   : > "$TMP_DIR/docker.log"
   if [[ "$use_default_backup" == "true" ]]; then
@@ -74,180 +75,33 @@ run_restore() {
   printf '%s\n' "$output"
 }
 
-success_output="$(run_restore 0 2)"
+success_output="$(run_restore 0 2 0 false)"
 grep -q 'public tables restored: 2' <<< "$success_output"
 grep -q 'dropdb' "$TMP_DIR/docker.log"
-METRICS_FILE="$PROJECT_DIR/monitoring/node-exporter/textfile/postgres_backup.prom"
-grep -q '^server_operations_postgres_restore_test_last_status 1
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-grep -q '^server_operations_postgres_restore_test_last_status 0
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-grep -q '^server_operations_postgres_restore_test_last_table_count 2
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-printf 'PASS restore with public tables succeeds, is recorded in metrics and temporary database is dropped\n'
+grep -q '^server_operations_postgres_restore_test_last_status 1$' "$METRICS_FILE"
+grep -q '^server_operations_postgres_restore_test_last_table_count 2$' "$METRICS_FILE"
+last_success="$(awk '$1 == "server_operations_postgres_restore_test_last_success_timestamp_seconds" {print $2}' "$METRICS_FILE")"
+printf 'PASS restore with public tables succeeds, is recorded and temporary database is dropped\n'
 
 default_output="$(run_restore 0 2 0 true)"
 grep -q 'public tables restored: 2' <<< "$default_output"
 printf 'PASS latest backup is discovered when no file argument is supplied\n'
 
-zero_output="$(run_restore 1 0)"
+zero_output="$(run_restore 1 0 0 false)"
 grep -q 'contains no public base tables' <<< "$zero_output"
 grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
+grep -q '^server_operations_postgres_restore_test_last_status 0$' "$METRICS_FILE"
+current_success="$(awk '$1 == "server_operations_postgres_restore_test_last_success_timestamp_seconds" {print $2}' "$METRICS_FILE")"
+[[ "$current_success" == "$last_success" ]]
+grep -q '^server_operations_postgres_restore_test_last_table_count 2$' "$METRICS_FILE"
+printf 'PASS zero-table restore is rejected and last successful restore metadata is preserved\n'
 
-invalid_output="$(run_restore 1 invalid)"
+invalid_output="$(run_restore 1 invalid 0 false)"
 grep -q 'invalid public table count' <<< "$invalid_output"
 grep -q 'dropdb' "$TMP_DIR/docker.log"
 printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
 
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-grep -q '^server_operations_postgres_restore_test_last_table_count 2
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-grep -q '^server_operations_postgres_restore_test_last_table_count 2
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-printf 'PASS restore with public tables succeeds, is recorded in metrics and temporary database is dropped\n'
-
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-printf 'PASS failed restore attempt preserves the last successful restore metadata\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-grep -q '^server_operations_postgres_restore_test_last_table_count 2
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
-grep -q 'failed to drop temporary restore database' <<< "$drop_output"
-printf 'PASS cleanup failure is reported as a failed restore verification\n'
-
-printf '\nAll PostgreSQL restore guard tests passed.\n'
- "$METRICS_FILE"
-printf 'PASS restore with public tables succeeds, is recorded in metrics and temporary database is dropped\n'
-
-default_output="$(run_restore 0 2 0 true)"
-grep -q 'public tables restored: 2' <<< "$default_output"
-printf 'PASS latest backup is discovered when no file argument is supplied\n'
-
-zero_output="$(run_restore 1 0)"
-grep -q 'contains no public base tables' <<< "$zero_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS zero-table restore is rejected and temporary database is dropped\n'
-
-invalid_output="$(run_restore 1 invalid)"
-grep -q 'invalid public table count' <<< "$invalid_output"
-grep -q 'dropdb' "$TMP_DIR/docker.log"
-printf 'PASS invalid table-count output is rejected and temporary database is dropped\n'
-
-drop_output="$(run_restore 1 2 1)"
+drop_output="$(run_restore 1 2 1 false)"
 grep -q 'failed to drop temporary restore database' <<< "$drop_output"
 printf 'PASS cleanup failure is reported as a failed restore verification\n'
 
