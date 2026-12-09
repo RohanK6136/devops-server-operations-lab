@@ -67,7 +67,7 @@ For a second local copy that can run alongside the original lab, use the project
 
 ## Deployment boundaries
 
-- Netlify hosts the static leadership presentation only. It does not run the Ubuntu VM or the Docker/monitoring services.
+- Netlify hosts the public leadership showcase and a read-only live overview Function (public site health, latest GitHub commit and deployment context). It does not run the Ubuntu VM or the Docker/monitoring services; local telemetry remains private on WSL2.
 - The private Multipass address 10.97.0.216 is local and cannot be reached from GitHub-hosted runners or arbitrary public clients.
 - Public HTTPS requires a separate Linux host with a public IP, a DNS name you control and reachable TCP 80/443. The optional Caddy overlay is not enabled by default.
 - Public Admin path is protected by Caddy Basic Authentication. The sample Admin page is static training content, not a real authenticated admin application.
