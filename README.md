@@ -30,7 +30,7 @@ cp .env.example .env
 chmod 600 .env
 nano .env
 docker compose config --quiet
-docker compose up -d --build
+docker compose --profile native-linux up -d --build
 ./ops/verify-stack.sh
 ./ops/verify-monitoring.sh
 ~~~
@@ -51,6 +51,8 @@ Default endpoints are loopback-only:
 ## Optional isolated V2 profile
 
 For a second local copy that can run alongside the original lab, use the project-scoped V2 Compose profile in [docs/V2-LOCAL-STACK.md](docs/V2-LOCAL-STACK.md). It uses a separate .env.v2 file, loopback port overrides and its own Compose networks/volumes.
+
+On Docker Desktop with WSL2, do not enable the `native-linux` cAdvisor profile. Start the stack from WSL, then run `ops/start-cadvisor-docker-desktop.ps1` from Windows PowerShell (see `docs/V2-LOCAL-STACK.md`).
 
 ## Documentation
 
