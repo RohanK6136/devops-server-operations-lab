@@ -27,6 +27,15 @@ jobs:
       - name: Test backup and restore metrics state
         run: bash tests/test-backup-metrics.sh
 
+      - name: Validate Docker Desktop WSL2 Compose override
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cp .env.example .env
+          sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-postgres-password/' .env
+          sed -i 's/REPLACE_WITH_A_DIFFERENT_LONG_RANDOM_PASSWORD/test-only-grafana-password/' .env
+          docker compose --env-file .env -f docker-compose.yml -f docker-compose.wsl.yml config --quiet
+
       - name: Validate Prometheus configuration and alert rules
         shell: bash
         run: |
