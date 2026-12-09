@@ -17,7 +17,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate shell syntax
-        run: bash -n ops/write-backup-metrics.sh ops/backup-postgres.sh ops/restore-test.sh tests/test-backup-metrics.sh
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for script in ops/write-backup-metrics.sh ops/backup-postgres.sh ops/restore-test.sh tests/test-backup-metrics.sh; do
+            bash -n "$script"
+          done
 
       - name: Test backup and restore metrics state
         run: bash tests/test-backup-metrics.sh
