@@ -237,11 +237,14 @@ services:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
       - --path.rootfs=/host/root
-      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($|/)
+      - --collector.textfile.directory=/var/lib/node_exporter/textfile_collector
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/host/root:ro,rslave
+      # Expose metrics only; PostgreSQL dump files remain outside this mount.
+      - ./monitoring/node-exporter/textfile:/var/lib/node_exporter/textfile_collector:ro
     expose: ["9100"]
     restart: unless-stopped
     pid: host
