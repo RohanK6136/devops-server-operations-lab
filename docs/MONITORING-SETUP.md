@@ -76,6 +76,14 @@ To test the route without stopping an application or contacting an external mail
 
 Open the Mailpit inbox and confirm that DevOpsLabNotificationTest arrives as a firing notification. The test alert has a two-minute end time; after it resolves, confirm that the resolved notification also arrives. The command only submits a synthetic alert to the local Alertmanager API. It does not change application health or send real external email.
 
+For an automated end-to-end check of both the firing and resolved messages in Mailpit, run:
+
+~~~bash
+bash ./ops/verify-alert-delivery.sh
+~~~
+
+This test is also run in GitHub Actions against a disposable Compose stack. It searches Mailpit for the new synthetic alert emails and fails if either lifecycle notification is missing.
+
 Mailpit is a development/test receiver, not a production SMTP relay. Do not put company recipients, customer data or real credentials in this configuration. Before production use, replace the Mailpit receiver with the company's approved SMTP or notification integration, store credentials in protected secret storage, and test delivery through the approved channel.
 
 ## Grafana-managed alert notifications
