@@ -128,6 +128,20 @@ jobs:
       - name: Verify firing and resolved Alertmanager emails in Mailpit
         run: bash ./ops/verify-alert-delivery.sh
 
+      - name: Seed disposable PostgreSQL database for restore verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          set -a
+          source .env
+          set +a
+          docker compose exec -T postgres psql \
+            --username "$POSTGRES_USER" \
+            --dbname "$POSTGRES_DB" \
+            --set ON_ERROR_STOP=1 \
+            --command 'CREATE TABLE IF NOT EXISTS public.ci_restore_fixture (id integer PRIMARY KEY, payload text NOT NULL);' \
+            --command "INSERT INTO public.ci_restore_fixture (id, payload) VALUES (1, 'restore verification fixture') ON CONFLICT (id) DO NOTHING;"
+
       - name: Verify PostgreSQL backup and isolated restore
         shell: bash
         run: |
