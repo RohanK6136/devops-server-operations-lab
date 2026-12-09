@@ -18,11 +18,11 @@ cleanup() {
   fi
 
   if [[ "$original_status" -eq 0 ]]; then
-    if ! "$ROOT_DIR/ops/write-backup-metrics.sh" restore success "$(date +%s)" "$TABLE_COUNT"; then
+    if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" restore success "$(date +%s)" "$TABLE_COUNT"; then
       echo "WARNING: restore verification passed, but its Prometheus status metric could not be written." >&2
     fi
   else
-    if ! "$ROOT_DIR/ops/write-backup-metrics.sh" restore failure "$(date +%s)" 0; then
+    if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" restore failure "$(date +%s)" 0; then
       echo "WARNING: restore verification failed and its Prometheus status metric could not be written." >&2
     fi
   fi
