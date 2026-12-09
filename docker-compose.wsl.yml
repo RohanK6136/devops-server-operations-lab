@@ -1,0 +1,16 @@
+# Docker Desktop + WSL2 compatibility override for Node Exporter.
+# Keep docker-compose.yml unchanged for native Linux deployments.
+services:
+  node-exporter:
+    command: !override
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.textfile.directory=/var/lib/node_exporter/textfile_collector
+      - --no-collector.filesystem
+      - --no-collector.netstat
+      - --no-collector.softnet
+    volumes: !override
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      # Expose operational metrics only; no database dump files are mounted.
+      - ./monitoring/node-exporter/textfile:/var/lib/node_exporter/textfile_collector:ro
