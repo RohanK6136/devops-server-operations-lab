@@ -8,7 +8,7 @@ METRICS_DIR="$TMP_DIR/textfile"
 WRITER="$ROOT_DIR/ops/write-backup-metrics.sh"
 
 write_metric() {
-  BACKUP_METRICS_DIR="$METRICS_DIR" "$WRITER" "$@"
+  BACKUP_METRICS_DIR="$METRICS_DIR" bash "$WRITER" "$@"
 }
 
 write_metric backup success 1700000000 4096 >/dev/null
