@@ -21,7 +21,7 @@ A practical DevOps/SRE training and deployment repository for a multi-site Docke
 - Optional Zabbix 8.0 LTS comparison stack in a separate Compose file.
 - GitHub Actions CI and a manual SSH deployment workflow.
 
-## Quick start on Ubuntu
+## Quick start on native Linux
 
 ~~~bash
 git clone https://github.com/RohanK6136/devops-server-operations-lab.git
@@ -30,7 +30,7 @@ cp .env.example .env
 chmod 600 .env
 nano .env
 docker compose config --quiet
-docker compose up -d --build
+docker compose --profile native-linux up -d --build
 ./ops/verify-stack.sh
 ./ops/verify-monitoring.sh
 ~~~
@@ -48,9 +48,24 @@ Default endpoints are loopback-only:
 - Alertmanager: http://127.0.0.1:9094/
 - Mailpit test inbox: http://127.0.0.1:8026/
 
+## Quick start on Docker Desktop + WSL2
+
+From Ubuntu WSL, start the main project without the native-Linux cAdvisor profile, then launch cAdvisor through Windows PowerShell:
+
+~~~bash
+docker compose config --quiet
+docker compose up -d --build
+PS_SCRIPT=$(wslpath -w "$PWD/ops/start-cadvisor-docker-desktop.ps1")
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_SCRIPT" -ProjectName server-operations-lab
+~~~
+
+For the separate V2 project using `.env.v2`, follow [docs/V2-LOCAL-STACK.md](docs/V2-LOCAL-STACK.md).
+
 ## Optional isolated V2 profile
 
 For a second local copy that can run alongside the original lab, use the project-scoped V2 Compose profile in [docs/V2-LOCAL-STACK.md](docs/V2-LOCAL-STACK.md). It uses a separate .env.v2 file, loopback port overrides and its own Compose networks/volumes.
+
+On Docker Desktop with WSL2, do not enable the `native-linux` cAdvisor profile. Start the stack from WSL, then run `ops/start-cadvisor-docker-desktop.ps1` from Windows PowerShell (see `docs/V2-LOCAL-STACK.md`).
 
 ## Documentation
 

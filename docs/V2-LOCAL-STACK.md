@@ -31,6 +31,38 @@ docker compose --env-file .env.v2 -p server-operations-lab-v2 ps
 
 The sample passwords are placeholders and must be replaced before starting. The .env.v2 file is ignored by Git.
 
+## cAdvisor on Docker Desktop + WSL2
+
+Docker Desktop runs its Linux Engine in its own managed environment. Starting cAdvisor through a bind-mounted Compose service from a WSL distribution can expose the WSL filesystem instead of the Docker Engine's container storage. In that case Prometheus may scrape cAdvisor successfully while receiving only root-cgroup metrics.
+
+For this reason, the Compose-managed cAdvisor service is behind the `native-linux` profile. On Docker Desktop + WSL2, start the V2 Compose stack without that profile, then launch cAdvisor from Windows PowerShell using the repository helper.
+
+From the Ubuntu WSL repository root, after the V2 monitoring network has been created:
+
+~~~bash
+PS_SCRIPT=$(wslpath -w "$PWD/ops/start-cadvisor-docker-desktop.ps1")
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_SCRIPT" -ProjectName server-operations-lab-v2
+~~~
+
+The helper pulls `ghcr.io/google/cadvisor:v0.61.1`, creates the cAdvisor container on the V2 monitoring network with the Docker Desktop host mounts, and gives it the network alias `cadvisor` used by Prometheus. It replaces only the dedicated cAdvisor helper container; it does not restart Prometheus, Grafana, PostgreSQL or the application services.
+
+For the original Compose project, pass `-ProjectName server-operations-lab`. Run the helper again after bringing the Compose project down and recreating its networks. To inspect the collector from PowerShell:
+
+~~~powershell
+docker ps --filter "name=cadvisor"
+docker logs --tail=40 server-operations-lab-v2-cadvisor-host
+~~~
+
+After the helper reports a running container, verify from WSL:
+
+~~~bash
+query_prom 'up{job="containers"}'
+query_prom 'count by (id) (container_cpu_usage_seconds_total{job="containers"})'
+query_prom 'count by (name) (container_cpu_usage_seconds_total{job="containers"})'
+~~~
+
+Expected: multiple container series and container names, not only the root cgroup with `id="/"`.
+
 ## Validate application and monitoring
 
 ~~~bash

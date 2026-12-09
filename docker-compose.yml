@@ -160,7 +160,6 @@ services:
     depends_on:
       - blackbox-exporter
       - node-exporter
-      - cadvisor
       - postgres-exporter
       - alertmanager
     restart: unless-stopped
@@ -251,17 +250,19 @@ services:
     logging: *default-logging
     networks: [monitoring]
 
+  # Enable this profile on native Linux only. Docker Desktop + WSL2 uses
+  # ops/start-cadvisor-docker-desktop.ps1 so host mounts resolve in Docker Desktop.
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    profiles: ["native-linux"]
+    image: ghcr.io/google/cadvisor:v0.61.1
     privileged: true
-    devices:
-      - /dev/kmsg
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:ro
+      - /var/run:/var/run:rw
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
+      - /etc/machine-id:/etc/machine-id:ro
     command:
       - --docker_only=true
       - --housekeeping_interval=15s
