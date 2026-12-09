@@ -11,7 +11,7 @@ cleanup() {
   trap - EXIT
   rm -f "${TMP_FILE:-}" "${CHECKSUM_TMP:-}"
   if [[ "$exit_status" -ne 0 ]]; then
-    if ! "$ROOT_DIR/ops/write-backup-metrics.sh" backup failure "$(date +%s)" 0; then
+    if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" backup failure "$(date +%s)" 0; then
       echo "WARNING: backup failed and its Prometheus status metric could not be written." >&2
     fi
   fi
@@ -74,6 +74,6 @@ printf 'Size: %s\n' "$(du -h "$BACKUP_FILE" | awk '{print $1}')"
 printf 'Retention: %s days\n' "$RETENTION_DAYS"
 
 BACKUP_SIZE_BYTES="$(stat -c '%s' "$BACKUP_FILE")"
-if ! "$ROOT_DIR/ops/write-backup-metrics.sh" backup success "$(date +%s)" "$BACKUP_SIZE_BYTES"; then
+if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" backup success "$(date +%s)" "$BACKUP_SIZE_BYTES"; then
   echo "WARNING: backup completed, but its Prometheus status metric could not be written." >&2
 fi
