@@ -1,0 +1,34 @@
+name: postgres-backup-observability
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backup-observability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate shell syntax
+        run: bash -n ops/write-backup-metrics.sh ops/backup-postgres.sh ops/restore-test.sh tests/test-backup-metrics.sh
+
+      - name: Test backup and restore metrics state
+        run: bash tests/test-backup-metrics.sh
+
+      - name: Validate Prometheus configuration and alert rules
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 check rules /etc/prometheus/alerts.yml
