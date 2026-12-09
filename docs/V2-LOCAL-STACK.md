@@ -99,3 +99,27 @@ Do not add `-v` to `down` unless you intentionally want to delete this project's
 ## Production boundary
 
 This profile is loopback-only by default and is not a public production deployment. A reachable Linux Docker host, secured DNS/HTTPS ingress, an approved notification destination, backup storage and access policy are required before production use.
+
+## Container resource dashboard and Prometheus memory alerts
+
+The provisioned **Server Operations Overview** dashboard includes V2 container CPU, memory working set, network receive/transmit throughput and filesystem read/write throughput panels. Container views are filtered to names matching `server-operations-lab-v2-.*`, so other Compose projects on the same Docker Engine are not mixed into the V2 graphs.
+
+The dashboard also shows the number of V2 containers exposing cAdvisor metrics and Prometheus container memory as a percentage of its configured Docker memory limit. The Prometheus memory panel and Prometheus alert rules use the cAdvisor series for `server-operations-lab-v2-prometheus-1`.
+
+Two Prometheus rules are provisioned in `monitoring/prometheus/alerts.yml`:
+
+- `PrometheusContainerMemoryWarning`: above 80% of the configured container memory limit for 5 minutes.
+- `PrometheusContainerMemoryCritical`: above 90% for 2 minutes.
+
+Alert notifications follow the existing Alertmanager receiver configuration and are delivered to the local Mailpit inbox. The rules need to be loaded by Prometheus after updating the local checkout; see the reload instructions below.
+
+After pulling dashboard and rule updates, validate the rule file and reload Prometheus from WSL:
+
+~~~bash
+docker compose --env-file .env.v2 -p server-operations-lab-v2 \
+  exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
+
+curl -fsS -X POST http://127.0.0.1:9091/-/reload
+~~~
+
+Open Grafana at `http://127.0.0.1:3002/d/server-ops-overview/server-operations-overview`. Allow one or two scrape/evaluation intervals for fresh data to appear. The Prometheus memory alert uses a 5-minute warning and 2-minute critical pending period, so notifications are not immediate.
