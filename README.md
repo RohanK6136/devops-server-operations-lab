@@ -53,8 +53,8 @@ Default endpoints are loopback-only:
 From Ubuntu WSL, start the main project without the native-Linux cAdvisor profile, then launch cAdvisor through Windows PowerShell:
 
 ~~~bash
-docker compose config --quiet
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml up -d --build
 PS_SCRIPT=$(wslpath -w "$PWD/ops/start-cadvisor-docker-desktop.ps1")
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_SCRIPT" -ProjectName server-operations-lab
 ~~~
