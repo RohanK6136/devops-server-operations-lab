@@ -36,8 +36,6 @@ docker run -d `
     --network-alias cadvisor `
     --restart unless-stopped `
     --privileged `
-    --memory 128m `
-    --cpus 0.15 `
     --log-driver json-file `
     --log-opt max-size=10m `
     --log-opt max-file=3 `
