@@ -1,0 +1,48 @@
+name: postgres-backup-observability
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backup-observability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate shell syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for script in ops/write-backup-metrics.sh ops/backup-postgres.sh ops/restore-test.sh tests/test-backup-metrics.sh; do
+            bash -n "$script"
+          done
+
+      - name: Test backup and restore metrics state
+        run: bash tests/test-backup-metrics.sh
+
+      - name: Validate Docker Desktop WSL2 Compose override
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cp .env.example .env
+          sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/test-only-postgres-password/' .env
+          sed -i 's/REPLACE_WITH_A_DIFFERENT_LONG_RANDOM_PASSWORD/test-only-grafana-password/' .env
+          docker compose --env-file .env -f docker-compose.yml -f docker-compose.wsl.yml config --quiet
+
+      - name: Validate Prometheus configuration and alert rules
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.5.0 check rules /etc/prometheus/alerts.yml

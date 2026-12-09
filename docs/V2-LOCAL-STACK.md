@@ -24,12 +24,30 @@ cp .env.v2.example .env.v2
 # Do not commit .env.v2 or share its contents.
 chmod 600 .env.v2
 
-docker compose --env-file .env.v2 -p server-operations-lab-v2 config --quiet
-docker compose --env-file .env.v2 -p server-operations-lab-v2 up -d --build
+docker compose --env-file .env.v2 -f docker-compose.yml -f docker-compose.wsl.yml -p server-operations-lab-v2 config --quiet
+docker compose --env-file .env.v2 -f docker-compose.yml -f docker-compose.wsl.yml -p server-operations-lab-v2 up -d --build
 docker compose --env-file .env.v2 -p server-operations-lab-v2 ps
 ~~~
 
 The sample passwords are placeholders and must be replaced before starting. The .env.v2 file is ignored by Git.
+
+## Node Exporter on Docker Desktop + WSL2
+
+The native-Linux Node Exporter service mounts the host root filesystem with shared propagation and enables the filesystem collector. Docker Desktop's WSL2 bind-mount view can reject shared propagation or expose duplicate filesystem mount entries, causing Node Exporter scrapes to fail.
+
+Use the WSL2 Compose override for this environment:
+
+~~~bash
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml up -d --no-deps node-exporter
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml logs --tail=40 node-exporter
+~~~
+
+For the V2 project, include `--env-file .env.v2 -p server-operations-lab-v2` in those commands. The WSL2 override reads host CPU and memory through the mounted proc/sys paths and reads the backup metrics textfile directory. It intentionally disables the filesystem, netstat and softnet collectors because the Docker Desktop WSL mount namespace causes duplicate filesystem series and missing softnet/netstat proc files.
+
+**WSL2 limitation:** host filesystem/disk metrics are not collected by this Node Exporter override, so the `HostDiskPressure` rule will not have data in this mode. Native Linux keeps the full filesystem collector. For disk monitoring on a Windows host, configure Windows Exporter or another Windows-aware storage collector separately.
+
+Do not combine the WSL2 override with the `native-linux` cAdvisor profile. Continue to use `ops/start-cadvisor-docker-desktop.ps1` for cAdvisor container metrics.
 
 ## cAdvisor on Docker Desktop + WSL2
 

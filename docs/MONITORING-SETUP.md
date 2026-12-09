@@ -7,7 +7,7 @@ The default Compose stack contains:
 - Prometheus — scrape and alert-rule evaluation.
 - Alertmanager — groups, deduplicates and routes Prometheus alerts.
 - Mailpit — local-only SMTP test inbox for Alertmanager notifications.
-- Node Exporter — host CPU, memory, filesystem and related Linux metrics.
+- Node Exporter — host CPU, memory, filesystem and related Linux metrics, plus PostgreSQL backup/restore status from its textfile collector.
 - cAdvisor — container resource metrics. It is privileged and mounts host paths; review this before production use.
 - PostgreSQL Exporter — database connection and database metrics.
 - Blackbox Exporter — HTTP health probes for the reverse proxy, API and three sample websites.
@@ -63,6 +63,25 @@ PROMETHEUS_PORT=19090 GRAFANA_PORT=13000 UPTIME_KUMA_PORT=13001 ALERTMANAGER_POR
 ~~~
 
 A passing script confirms service reachability and current Prometheus probe results; it does not prove that Uptime Kuma monitors or notification destinations have been configured. Complete the Uptime Kuma monitor setup and DOWN/recovery notification drill described above.
+
+## PostgreSQL backup and restore observability
+
+The Node Exporter textfile collector reads operational metrics from `monitoring/node-exporter/textfile/`. The host backup scripts write an atomic `postgres_backup.prom` file containing the latest backup attempt status, last successful backup timestamp, last successful dump size, latest restore-test status, last successful restore-test timestamp and restored public-table count. Only this metrics directory is mounted into Node Exporter; the private `backups/` directory is not exposed to the monitoring container.
+
+After a backup or restore-test run, verify that Node Exporter is exposing the values:
+
+~~~promql
+server_operations_postgres_backup_last_status
+server_operations_postgres_backup_last_size_bytes
+time() - server_operations_postgres_backup_last_success_timestamp_seconds
+server_operations_postgres_restore_test_last_status
+time() - server_operations_postgres_restore_test_last_success_timestamp_seconds
+server_operations_postgres_restore_test_last_table_count
+~~~
+
+Prometheus alerts on missing metrics, failed attempts, backups older than 26 hours, and restore tests older than eight days. The Prometheus rule durations add a short grace period to avoid alerting on a job that is just finishing. Alerts are sent through Alertmanager to the local Mailpit test inbox by default.
+
+The dashboard also displays backup age, last successful backup size, restore-test age and latest restore-test status. An absent metric means the exporter has not loaded the textfile, the directory mount/permissions are wrong, or the backup scripts have not yet written a metrics file. Run one local backup and one isolated restore test to initialise the values.
 
 ## Prometheus alerts and local email testing
 

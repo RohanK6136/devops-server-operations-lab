@@ -6,6 +6,19 @@ cd "$ROOT_DIR"
 # Database dumps contain application data; restrict newly created files by default.
 umask 077
 
+cleanup() {
+  local exit_status=$?
+  trap - EXIT
+  rm -f "${TMP_FILE:-}" "${CHECKSUM_TMP:-}"
+  if [[ "$exit_status" -ne 0 ]]; then
+    if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" backup failure "$(date +%s)" 0; then
+      echo "WARNING: backup failed and its Prometheus status metric could not be written." >&2
+    fi
+  fi
+  exit "$exit_status"
+}
+trap cleanup EXIT
+
 if [[ ! -f .env ]]; then
   echo "ERROR: .env is missing. Copy .env.example to .env and set database credentials." >&2
   exit 1
@@ -29,7 +42,6 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)_$$"
 BACKUP_FILE="$BACKUP_DIR/${POSTGRES_DB}_${STAMP}.dump"
 TMP_FILE="$BACKUP_FILE.tmp"
 CHECKSUM_TMP="$BACKUP_FILE.sha256.tmp"
-trap 'rm -f "$TMP_FILE" "$CHECKSUM_TMP"' EXIT
 
 # A custom-format dump is compressed by pg_dump and can be selectively restored.
 docker compose exec -T postgres pg_dump \
@@ -60,3 +72,8 @@ find "$BACKUP_DIR" -type f -name "${POSTGRES_DB}_*.dump.sha256" -mtime "+$RETENT
 printf 'Backup created and archive-list check passed: %s\n' "$BACKUP_FILE"
 printf 'Size: %s\n' "$(du -h "$BACKUP_FILE" | awk '{print $1}')"
 printf 'Retention: %s days\n' "$RETENTION_DAYS"
+
+BACKUP_SIZE_BYTES="$(stat -c '%s' "$BACKUP_FILE")"
+if ! bash "$ROOT_DIR/ops/write-backup-metrics.sh" backup success "$(date +%s)" "$BACKUP_SIZE_BYTES"; then
+  echo "WARNING: backup completed, but its Prometheus status metric could not be written." >&2
+fi

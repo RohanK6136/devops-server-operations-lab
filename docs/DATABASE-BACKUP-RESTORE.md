@@ -30,6 +30,31 @@ ls -lh backups/
 
 Both the dump and its .sha256 sidecar must exist. The restore-test script refuses to proceed without the checksum sidecar. A backup is not considered restore-verified until a restore test succeeds and at least one public base table is found in the restored database.
 
+Backup and restore attempts also publish Prometheus textfile metrics through `ops/write-backup-metrics.sh`. The metrics-only directory is `monitoring/node-exporter/textfile/`; it contains no dump files or credentials. Node Exporter reads that directory with its textfile collector, and the directory is mounted read-only into the exporter. Backup dumps remain in the protected `backups/` directory.
+
+The metrics preserve the last successful backup timestamp and size even when a later attempt fails. Restore metrics similarly preserve the last successful isolated restore timestamp and table count. The latest attempt status is separate from the last-success timestamp so a failed retry cannot make an older good backup look fresh.
+
+Useful PromQL checks:
+
+~~~promql
+# Seconds since the latest successful backup
+time() - server_operations_postgres_backup_last_success_timestamp_seconds
+
+# Size of the latest successful backup
+server_operations_postgres_backup_last_size_bytes
+
+# Latest backup attempt status: 1 = success, 0 = failure
+server_operations_postgres_backup_last_status
+
+# Seconds since the latest successful isolated restore test
+time() - server_operations_postgres_restore_test_last_success_timestamp_seconds
+
+# Number of public base tables restored by the latest successful test
+server_operations_postgres_restore_test_last_table_count
+~~~
+
+The alert rules warn when a successful backup is older than 26 hours or a restore test is older than eight days, and raise critical alerts for failed attempts or missing metrics. A successful metrics write is not proof of off-host replication; this implementation only observes local backup and restore-test execution.
+
 ## Perform an isolated restore test
 
 ~~~bash

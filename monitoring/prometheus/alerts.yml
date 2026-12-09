@@ -89,3 +89,57 @@ groups:
         annotations:
           summary: "Prometheus container memory usage is above 90% of its limit"
           description: "Prometheus container memory usage has remained above 90% of its configured Docker memory limit for two minutes. Current usage: {{ $value }}%. Investigate retention, scrape volume and active time series."
+
+      - alert: PostgresBackupMetricsMissing
+        expr: absent(server_operations_postgres_backup_last_success_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL backup metrics are missing"
+          description: "Prometheus cannot see the PostgreSQL backup status file. Check the node-exporter textfile collector mount, permissions and backup metrics writer."
+
+      - alert: PostgresBackupStale
+        expr: server_operations_postgres_backup_last_success_timestamp_seconds > 0 and time() - server_operations_postgres_backup_last_success_timestamp_seconds > 93600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL backup is more than 26 hours old"
+          description: "No successful PostgreSQL backup has been recorded in the last 26 hours. Check the backup systemd timer, service journal and available disk space."
+
+      - alert: PostgresBackupFailed
+        expr: server_operations_postgres_backup_last_status == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The latest PostgreSQL backup attempt failed"
+          description: "The backup script recorded a failed attempt. Inspect the server-operations-lab-backup.service journal and correct the reported cause."
+
+      - alert: PostgresRestoreMetricsMissing
+        expr: absent(server_operations_postgres_restore_test_last_success_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL restore-test metrics are missing"
+          description: "Prometheus cannot see restore-test status metrics. Check the node-exporter textfile collector and run the isolated restore test."
+
+      - alert: PostgresRestoreTestStale
+        expr: server_operations_postgres_restore_test_last_success_timestamp_seconds > 0 and time() - server_operations_postgres_restore_test_last_success_timestamp_seconds > 691200
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL restore test is more than eight days old"
+          description: "No successful isolated PostgreSQL restore test has been recorded in the last eight days. Check the weekly restore-test timer and service journal."
+
+      - alert: PostgresRestoreTestFailed
+        expr: server_operations_postgres_restore_test_last_status == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The latest PostgreSQL restore test failed"
+          description: "The isolated restore test recorded a failure. Review the server-operations-lab-restore-test.service journal; the live database is not overwritten by this test."

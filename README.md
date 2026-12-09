@@ -17,7 +17,7 @@ A practical DevOps/SRE training and deployment repository for a multi-site Docke
 - Uptime Kuma with persistent storage and private internal service connectivity.
 - Optional Caddy ingress with automatic HTTPS; Admin path requires Basic Authentication.
 - Ansible Ubuntu baseline for Fail2ban, unattended security updates, optional UFW and opt-in SSH hardening.
-- PostgreSQL backup and isolated restore-verification scripts with daily/weekly systemd timers.
+- PostgreSQL backup and isolated restore-verification scripts with daily/weekly systemd timers, Prometheus textfile metrics and stale/failure alerts.
 - Optional Zabbix 8.0 LTS comparison stack in a separate Compose file.
 - GitHub Actions CI and a manual SSH deployment workflow.
 
@@ -53,8 +53,8 @@ Default endpoints are loopback-only:
 From Ubuntu WSL, start the main project without the native-Linux cAdvisor profile, then launch cAdvisor through Windows PowerShell:
 
 ~~~bash
-docker compose config --quiet
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.wsl.yml up -d --build
 PS_SCRIPT=$(wslpath -w "$PWD/ops/start-cadvisor-docker-desktop.ps1")
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_SCRIPT" -ProjectName server-operations-lab
 ~~~
